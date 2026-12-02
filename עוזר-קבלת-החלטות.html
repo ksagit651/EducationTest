@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מבעיה מילולית לעץ החלטה</title>
+<style>
+  /* ===== עיצוב משותף ===== */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: "Segoe UI", Arial, "Heebo", sans-serif;
+    background: #f6f7fb; color: #1f2937; line-height: 1.6;
+  }
+  .app { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 0 0 8px; }
+  .sub { margin: 0 0 16px; color: #4b5563; }
+  .card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .label { font-weight: 600; margin-left: 6px; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px;
+    border: 1px solid #d1d5db; background: #fff; padding: 6px 12px; color: inherit;
+  }
+  button:hover { background: #f3f4f6; }
+  button:focus-visible, input:focus-visible, .ph:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .prob-btn.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+  .primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+  .primary:hover { background: #1d4ed8; }
+  details summary { cursor: pointer; font-weight: 600; }
+  .quote { font-weight: 700; unicode-bidi: isolate; }
+  .hidden { display: none !important; }
+  .note { color: #374151; }
+
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .tab {
+    padding: 10px 8px; border-radius: 10px; border: 2px solid #d1d5db; background: #fff;
+    font-weight: 600; text-align: center;
+  }
+  .tab .num {
+    display: inline-block; width: 1.6em; height: 1.6em; line-height: 1.6em; border-radius: 50%;
+    background: #e5e7eb; margin-left: 6px;
+  }
+  .tab.active { border-color: #2563eb; background: #eff6ff; }
+  .tab.active .num { background: #2563eb; color: #fff; }
+  .tab .ok { color: #16a34a; }
+
+  .problem-text { font-size: 1.05rem; line-height: 2; margin-top: 8px; }
+  .src { border-radius: 4px; transition: background .3s; }
+  .src.on { background: #fde68a; box-shadow: 0 0 0 3px #fde68a; }
+
+  .score { font-size: 1.1rem; font-weight: 700; margin-bottom: 8px; }
+  .bar { height: 10px; background: #e5e7eb; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+  .bar > div { height: 100%; background: #16a34a; width: 0; transition: width .4s; }
+  .fb-list { margin: 0; padding: 0; list-style: none; }
+  .fb-list li {
+    padding: 8px 10px; border-radius: 8px; margin-bottom: 6px;
+    background: #fef2f2; border-right: 4px solid #ef4444; cursor: pointer;
+  }
+  .fb-list li.wait { background: #f9fafb; border-right-color: #9ca3af; }
+  .fb-list li.good { background: #f0fdf4; border-right-color: #16a34a; cursor: default; }
+  .next-btn { margin-top: 10px; }
+
+  .decision {
+    background: #ede4fb; border-right: 4px solid #7c3aed; border-radius: 8px;
+    padding: 6px 10px; margin-bottom: 10px;
+  }
+  .flash { animation: flash 1s ease 2; }
+  @keyframes flash { 50% { box-shadow: 0 0 0 5px #fde68a; } }
+
+  /* ===== שלב 1: סימון ===== */
+  .c-dec   { --bg: #ede4fb; --bd: #7c3aed; }
+  .c-alt   { --bg: #dbeafe; --bd: #2563eb; }
+  .c-state { --bg: #ffedd5; --bd: #ea580c; }
+  .c-pay   { --bg: #dcfce7; --bd: #16a34a; }
+  #s1 .problem-text { font-size: 1.12rem; line-height: 2.3; }
+  #s1 .cat-btn { border-width: 2px; display: inline-flex; align-items: center; gap: 6px; }
+  #s1 .cat-btn .dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg, #fff); border: 2px solid var(--bd, #9ca3af);
+  }
+  #s1 .cat-btn .count { font-size: .8rem; background: #f3f4f6; border-radius: 10px; padding: 0 7px; }
+  #s1 .cat-btn.selected { border-color: var(--bd, #374151); background: var(--bg, #e5e7eb); font-weight: 700; }
+  #s1 .defs { margin: 10px 0 0; padding: 0; list-style: none; }
+  #s1 .defs li { margin: 6px 0; }
+  #s1 .defs .tag {
+    display: inline-block; min-width: 92px; padding: 0 8px; border-radius: 6px;
+    background: var(--bg); border-bottom: 3px solid var(--bd); margin-left: 6px; font-weight: 600;
+  }
+  #s1 .kbd { font-size: .85rem; color: #6b7280; margin-top: 6px; }
+  #s1 .ph { cursor: pointer; border-radius: 5px; padding: 2px 3px; transition: background .15s; }
+  #s1 .ph:hover { background: #f1f5f9; }
+  #s1 .ph[class*="c-"] { background: var(--bg); border-bottom: 3px solid var(--bd); }
+  #s1 .ph[data-tag]:not([data-tag=""])::after {
+    content: attr(data-tag); font-size: .7rem; font-weight: 700; color: #fff;
+    background: var(--bd); border-radius: 50%; display: inline-block;
+    width: 1.35em; height: 1.35em; line-height: 1.35em; text-align: center;
+    margin-right: 3px; vertical-align: super;
+  }
+  #s1 .ph[data-res]::before { font-weight: 700; margin-left: 3px; }
+  #s1 .ph[data-res="ok"]::before { content: "✓"; color: #15803d; }
+  #s1 .ph[data-res="bad"]::before { content: "✗"; color: #b91c1c; }
+  #s1 .ph[data-res="bad"] { outline: 2px solid #ef4444; }
+  #s1 .ph[data-res="miss"]::before { content: "?"; color: #b91c1c; }
+  #s1 .ph[data-res="miss"] { outline: 2px dashed #ef4444; }
+  #s1 .sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  #s1 .sum-box { border-radius: 10px; padding: 10px; background: var(--bg); border-top: 4px solid var(--bd); }
+  #s1 .sum-box h3 { margin: 0 0 6px; font-size: 1rem; }
+  #s1 .sum-box ul { margin: 0; padding-right: 18px; }
+
+  /* ===== שלב 2: מטריצה ===== */
+  #s2 .chip {
+    display: inline-block; padding: 6px 12px; border-radius: 8px;
+    background: #fff; border: 2px solid #94a3b8; cursor: grab;
+    font-weight: 600; user-select: none; unicode-bidi: isolate;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08);
+  }
+  #s2 .chip:active { cursor: grabbing; }
+  #s2 .chip.selected { border-color: #7c3aed; background: #ede4fb; box-shadow: 0 0 0 3px #c4b5fd; }
+  #s2 .chip.dragging { opacity: .4; }
+  #s2 .bank {
+    min-height: 64px; padding: 10px; border: 2px dashed #cbd5e1; border-radius: 10px;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  #s2 .bank.over { background: #f1f5f9; }
+  #s2 .bank-empty { color: #6b7280; }
+  #s2 .hint { font-size: .85rem; color: #6b7280; margin-top: 6px; }
+  #s2 .unit { color: #4b5563; margin-bottom: 8px; }
+  #s2 .table-wrap { overflow-x: auto; direction: ltr; }
+  #s2 table.matrix { border-collapse: separate; border-spacing: 6px; margin: 0 auto; direction: ltr; }
+  #s2 .corner {
+    font-size: .85rem; color: #4b5563; text-align: center; padding: 4px 8px;
+    background: #f9fafb; border-radius: 8px; direction: rtl;
+  }
+  #s2 .slot {
+    min-width: 130px; height: 56px; border: 2px dashed #cbd5e1; border-radius: 10px;
+    text-align: center; vertical-align: middle; padding: 4px; position: relative; background: #fff;
+  }
+  #s2 .slot.row-h { background: #eff6ff; border-color: #93c5fd; }
+  #s2 .slot.col-h { background: #fff7ed; border-color: #fdba74; }
+  #s2 .slot.cell  { background: #f0fdf4; border-color: #86efac; }
+  #s2 .slot.over  { box-shadow: 0 0 0 3px #c4b5fd; }
+  #s2 .ph-text { color: #9ca3af; font-size: .85rem; }
+  #s2 .slot[data-res="ok"]   { border-style: solid; border-color: #16a34a; }
+  #s2 .slot[data-res="bad"]  { border-style: solid; border-color: #dc2626; background: #fef2f2; }
+  #s2 .slot[data-res="miss"] { border-color: #dc2626; }
+  #s2 .slot[data-res="wait"] { border-color: #9ca3af; background: #f9fafb; }
+  #s2 .slot[data-res]::after { position: absolute; top: 2px; left: 6px; font-weight: 700; font-size: .9rem; }
+  #s2 .slot[data-res="ok"]::after   { content: "✓"; color: #16a34a; }
+  #s2 .slot[data-res="bad"]::after  { content: "✗"; color: #dc2626; }
+  #s2 .slot[data-res="miss"]::after { content: "?"; color: #dc2626; }
+  #s2 .source {
+    margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+    background: #fffbeb; border-right: 4px solid #f59e0b;
+  }
+
+  /* ===== שלב 3: עץ ===== */
+  #s3 .progress { display: flex; gap: 6px; margin-bottom: 10px; }
+  #s3 .progress span { flex: 1; height: 8px; border-radius: 4px; background: #e5e7eb; }
+  #s3 .progress span.done { background: #16a34a; }
+  #s3 .progress span.cur { background: #93c5fd; }
+  #s3 .done-list { margin: 0 0 10px; padding: 0; list-style: none; }
+  #s3 .done-list li { padding: 4px 0; color: #166534; }
+  #s3 .done-list li::before { content: "✓ "; font-weight: 700; }
+  #s3 .shown { color: #6b7280; font-size: .85rem; }
+  #s3 .hint { color: #4b5563; margin: 0 0 10px; }
+  #s3 .opts { display: grid; gap: 6px; margin-bottom: 12px; }
+  #s3 .opts label {
+    display: flex; gap: 8px; align-items: center; padding: 8px 10px;
+    border: 1px solid #e5e7eb; border-radius: 8px; cursor: pointer;
+  }
+  #s3 .opts label:hover { background: #f9fafb; }
+  #s3 .opts input { width: 18px; height: 18px; }
+  #s3 table.leaves { border-collapse: collapse; margin-bottom: 12px; direction: ltr; }
+  #s3 table.leaves td { padding: 4px 8px; }
+  #s3 table.leaves input {
+    width: 90px; font: inherit; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px;
+    text-align: center; direction: ltr;
+  }
+  #s3 table.leaves input.ok { border-color: #16a34a; background: #f0fdf4; }
+  #s3 table.leaves input.bad { border-color: #dc2626; background: #fef2f2; }
+  #s3 .tag { display: inline-block; padding: 0 8px; border-radius: 6px; font-weight: 600; }
+  #s3 .tag-alt { background: #dbeafe; }
+  #s3 .tag-state { background: #ffedd5; }
+  #s3 .msg { padding: 8px 12px; border-radius: 8px; margin: 10px 0; }
+  #s3 .msg.good { background: #f0fdf4; border-right: 4px solid #16a34a; }
+  #s3 .msg.bad { background: #fef2f2; border-right: 4px solid #ef4444; }
+  #s3 .msg ul { margin: 4px 0 0; padding-right: 20px; }
+  #s3 .placeholder { color: #6b7280; text-align: center; padding: 30px 10px; }
+  #s3 .tree-wrap { overflow-x: auto; direction: ltr; }
+  #s3 svg { width: 100%; min-width: 620px; height: auto; display: block; direction: ltr; }
+  #s3 .col-h { font-size: 13px; fill: #6b7280; text-anchor: middle; font-weight: 600; }
+  #s3 .branch { fill: none; stroke: #64748b; stroke-width: 2; }
+  #s3 .branch.hl { stroke: #f59e0b; stroke-width: 4; }
+  #s3 .blabel { font-size: 13px; text-anchor: middle; fill: #1f2937; font-weight: 600; }
+  #s3 .dnode { fill: #ede4fb; stroke: #7c3aed; stroke-width: 2.5; }
+  #s3 .cnode { fill: #ffedd5; stroke: #ea580c; stroke-width: 2.5; }
+  #s3 .tnode { fill: #dcfce7; stroke: #16a34a; stroke-width: 2; }
+  #s3 .leaf { cursor: pointer; }
+  #s3 .leaf .hit { fill: transparent; }
+  #s3 .leaf.hl .val { fill: #b45309; font-size: 18px; }
+  #s3 .val { font-size: 15px; font-weight: 700; text-anchor: start; fill: #166534; }
+  #s3 .val.unknown { fill: #9ca3af; }
+  #s3 .nnum { font-size: 13px; font-weight: 700; text-anchor: middle; fill: #1f2937; pointer-events: none; }
+  #s3 .nnum-t { font-size: 10px; }
+  #s3 .grow { animation: grow .6s ease both; }
+  @keyframes grow { from { opacity: 0; } to { opacity: 1; } }
+  #s3 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .9rem; color: #4b5563; margin-top: 6px; }
+  #s3 .legend i { display: inline-block; width: 14px; height: 14px; vertical-align: middle; margin-left: 4px; }
+  #s3 .lg-d { background: #ede4fb; border: 2px solid #7c3aed; }
+  #s3 .lg-c { background: #ffedd5; border: 2px solid #ea580c; border-radius: 50%; }
+  #s3 .lg-t { width: 0 !important; height: 0 !important; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-right: 12px solid #16a34a; }
+  #s3 .table-wrap { overflow-x: auto; direction: ltr; }
+  #s3 table.matrix { border-collapse: collapse; margin: 8px auto; direction: ltr; }
+  #s3 table.matrix th, #s3 table.matrix td { border: 1px solid #d1d5db; padding: 8px 14px; text-align: center; }
+  #s3 table.matrix th.alt { background: #dbeafe; }
+  #s3 table.matrix th.state { background: #ffedd5; }
+  #s3 table.matrix td { font-weight: 700; direction: ltr; transition: background .2s; }
+  #s3 table.matrix td.hl { background: #fde68a; }
+
+  @media (max-width: 560px) {
+    .tab { font-size: .85rem; padding: 8px 4px; }
+    .tab .num { display: block; margin: 0 auto 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>מבעיה מילולית לעץ החלטה</h1>
+  <p class="sub">שלושה שלבים לכל בעיה: מזהים בטקסט את רכיבי הבעיה, בונים מהם מטריצת תגמולים, ובסוף בונים עץ החלטה.</p>
+
+  <div class="card">
+    <div class="row" id="probButtons"><span class="label">בעיה:</span></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab" data-stage="1"><span class="num">1</span>סימון בטקסט<span class="ok"></span></button>
+    <button class="tab" data-stage="2"><span class="num">2</span>מטריצת תגמולים<span class="ok"></span></button>
+    <button class="tab" data-stage="3"><span class="num">3</span>עץ החלטה<span class="ok"></span></button>
+  </div>
+  <p class="note" id="overall" style="margin:-6px 0 14px; font-size:.9rem"></p>
+
+  <!-- ==================== שלב 1 ==================== -->
+  <section id="s1" class="stage">
+    <div class="card">
+      <h2>שלב 1: סימון רכיבי הבעיה</h2>
+      <p class="note" style="margin:0">בחרו צבע וסמנו בטקסט את משתנה ההחלטה, החלופות, מצבי הטבע והתגמולים. כשתסיימו, לחצו על "בדיקה".</p>
+      <details style="margin-top:10px">
+        <summary>תזכורת: מה כל רכיב?</summary>
+        <ul class="defs" id="s1-defs"></ul>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="row" id="s1-catButtons"><span class="label">צבע לסימון:</span></div>
+      <div class="kbd">קיצורי מקלדת: 1–4 לבחירת צבע, 0 למחק. לחיצה נוספת על קטע מסומן מבטלת את הסימון.</div>
+    </div>
+
+    <div class="card">
+      <div class="problem-text" id="s1-text"></div>
+    </div>
+
+    <div class="card row">
+      <button class="primary" id="s1-btnCheck">בדיקה</button>
+      <button id="s1-btnSolution">הצגת פתרון</button>
+      <button id="s1-btnReset">איפוס</button>
+    </div>
+
+    <div class="card hidden" id="s1-feedbackCard">
+      <div class="score" id="s1-score"></div>
+      <div class="bar"><div id="s1-bar"></div></div>
+      <ul class="fb-list" id="s1-feedback"></ul>
+    </div>
+
+    <div class="card hidden" id="s1-summaryCard">
+      <h2>סיכום רכיבי הבעיה</h2>
+      <div class="sum-grid" id="s1-summary"></div>
+      <p class="note" id="s1-sumNote"></p>
+      <button class="primary next-btn" id="s1-next">לשלב 2: בניית מטריצת התגמולים ←</button>
+    </div>
+  </section>
+
+  <!-- ==================== שלב 2 ==================== -->
+  <section id="s2" class="stage hidden">
+    <div class="card">
+      <h2>שלב 2: בניית מטריצת התגמולים</h2>
+      <p class="note" style="margin:0">גררו כל כרטיס למקום הנכון: חלופות לכותרות השורות, מצבי טבע לכותרות העמודות ותגמולים לתאים. שימו לב: חלק מהכרטיסים לא שייכים למטריצה בכלל.</p>
+    </div>
+
+    <div class="card">
+      <details open>
+        <summary>טקסט הבעיה</summary>
+        <div class="problem-text" id="s2-text"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>כרטיסים</h2>
+      <div class="bank" id="s2-bank"></div>
+      <div class="hint">אפשר לגרור עם העכבר, או ללחוץ על כרטיס ואחר כך על המקום שבו רוצים להציב אותו (נוח גם בטלפון). כדי להחזיר כרטיס לכאן, גררו אותו חזרה או לחצו עליו לחיצה כפולה.</div>
+    </div>
+
+    <div class="card">
+      <h2>מטריצת התגמולים</h2>
+      <div class="decision" id="s2-decision"></div>
+      <div class="unit" id="s2-unit"></div>
+      <div class="table-wrap"><table class="matrix" id="s2-matrix" dir="ltr"></table></div>
+      <div class="source hidden" id="s2-source"></div>
+    </div>
+
+    <div class="card row">
+      <button class="primary" id="s2-btnCheck">בדיקה</button>
+      <button id="s2-btnSolution">הצגת פתרון</button>
+      <button id="s2-btnReset">איפוס</button>
+    </div>
+
+    <div class="card hidden" id="s2-feedbackCard">
+      <div class="score" id="s2-score"></div>
+      <div class="bar"><div id="s2-bar"></div></div>
+      <ul class="fb-list" id="s2-feedback"></ul>
+      <button class="primary next-btn hidden" id="s2-next">לשלב 3: בניית עץ ההחלטה ←</button>
+    </div>
+  </section>
+
+  <!-- ==================== שלב 3 ==================== -->
+  <section id="s3" class="stage hidden">
+    <div class="card">
+      <h2>שלב 3: בניית עץ ההחלטה</h2>
+      <p class="note" style="margin:0">ענו על השאלות לפי הסדר. עם כל תשובה נכונה העץ גדל. בסוף תראו את הקשר בין העץ למטריצת התגמולים.</p>
+    </div>
+
+    <div class="card">
+      <details open>
+        <summary>טקסט הבעיה</summary>
+        <div class="problem-text" id="s3-text"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="progress" id="s3-progress"><span></span><span></span><span></span><span></span></div>
+      <ul class="done-list" id="s3-doneList"></ul>
+      <div id="s3-stepBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>עץ ההחלטה</h2>
+      <div class="decision hidden" id="s3-decisionCap"></div>
+      <div class="tree-wrap" id="s3-treeWrap"></div>
+      <div class="legend">
+        <span><i class="lg-d"></i>צומת החלטה (בשליטתך)</span>
+        <span><i class="lg-c"></i>צומת מקרה (מצבי טבע, לא בשליטתך)</span>
+        <span>בקצה כל ענף: התגמול (הוא אינו צומת)</span>
+      </div>
+    </div>
+
+    <div class="card hidden" id="s3-matrixCard">
+      <h2>מאותו עץ – מטריצת תגמולים</h2>
+      <p class="note">העבירו את העכבר מעל תא במטריצה או מעל קצה בעץ, ותראו את הקשר ביניהם: כל מסלול בעץ, מהשורש דרך חלופה ומצב טבע ועד התגמול, הוא תא אחד במטריצה.</p>
+      <div class="table-wrap" id="s3-matrixWrap"></div>
+      <p class="note" id="s3-matrixNote"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+/* =====================================================================
+   הבעיות – נתונים משותפים לשלושת השלבים
+   ---------------------------------------------------------------------
+   title    : שם הבעיה.
+   decision : משתנה ההחלטה (מוצג בשלבים 2 ו־3).
+   unit     : יחידת התגמולים.
+   parts    : טקסט הבעיה לשלב 1. מחרוזת = טקסט מקשר שאי אפשר לסמן.
+              מערך [טקסט, קטגוריה, הסבר] = קטע שאפשר לסמן.
+              קטגוריה: "dec" / "alt" / "state" / "pay", או null למידע רקע.
+              ההסבר אופציונלי.
+   alts / states : [מזהה, שם] – החלופות ומצבי הטבע.
+   pay      : "מזהה חלופה|מזהה מצב טבע" → [ערך, המשפט בטקסט שממנו נלקח].
+              המשפט חייב להופיע בטקסט מילה במילה.
+   matrixDistract : כרטיסים מסיחים לשלב 2 [שם, הסבר].
+   wrongDecisions : תשובות שגויות לשאלה "מה עליך להחליט?" בשלב 3 [טקסט, הסבר].
+   altDistract / stateDistract : מסיחים לשאלות החלופות ומצבי הטבע בשלב 3.
+   ===================================================================== */
+const PROBLEMS = [
+  {
+    title: "בחירת מחסן לעונת החגים",
+    decision: "איזה מחסן נוסף לשכור לשלושה חודשים",
+    unit: "רווח באלפי ₪ (ככל שגבוה יותר, טוב יותר)",
+    parts: [
+      'חברת הלוגיסטיקה "שילוח מהיר" ',
+      ["פועלת מאז 2012 ומעסיקה 85 עובדים", null, "יש כאן מספרים, אבל הם אינם תוצאה של ההחלטה. זה מידע רקע על החברה."],
+      ". לקראת עונת החגים, מנהלת התפעול צריכה להחליט ",
+      ["איזה מחסן נוסף לשכור לשלושה חודשים", "dec", "זו השאלה שעליה צריך לענות. כל תשובה אפשרית לשאלה הזאת היא חלופה."],
+      ". עומדות בפניה שלוש אפשרויות: ",
+      ["מחסן קטן", "alt"], ", ", ["מחסן בינוני", "alt"], " או ", ["מחסן גדול", "alt"],
+      ". ",
+      ["כל המחסנים נמצאים באזור התעשייה של אשדוד", null, "הנתון זהה בכל החלופות, ולכן הוא לא משפיע על הבחירה. זה מידע רקע."],
+      ". הבעיה היא שהביקוש בעונה אינו ידוע מראש: הוא עשוי להיות ",
+      ["נמוך", "state", "הביקוש אינו בשליטת החברה ומשפיע על הרווח. כל רמת ביקוש אפשרית היא מצב טבע."],
+      " או ",
+      ["גבוה", "state", "הביקוש אינו בשליטת החברה ומשפיע על הרווח. כל רמת ביקוש אפשרית היא מצב טבע."],
+      ". לפי הערכת מחלקת הכספים, מחסן קטן יניב ",
+      ["רווח של 40 אלף ₪", "pay", 'זו התוצאה של השילוב "מחסן קטן" ו"ביקוש נמוך". תוצאה של חלופה במצב טבע מסוים היא תגמול.'],
+      " אם הביקוש יהיה נמוך, ו־",
+      ["60 אלף ₪", "pay", 'זו התוצאה של השילוב "מחסן קטן" ו"ביקוש גבוה".'],
+      " אם יהיה גבוה. מחסן בינוני יניב ",
+      ["30 אלף ₪", "pay", 'זו התוצאה של השילוב "מחסן בינוני" ו"ביקוש נמוך".'],
+      " בביקוש נמוך ו־",
+      ["90 אלף ₪", "pay", 'זו התוצאה של השילוב "מחסן בינוני" ו"ביקוש גבוה".'],
+      " בביקוש גבוה. מחסן גדול יגרום ל",
+      ["הפסד של 20 אלף ₪", "pay", 'גם הפסד הוא תגמול. זו התוצאה של "מחסן גדול" ו"ביקוש נמוך", ובמטריצה נרשום אותה כ־20-.'],
+      " בביקוש נמוך, אבל יניב ",
+      ["140 אלף ₪", "pay", 'זו התוצאה של השילוב "מחסן גדול" ו"ביקוש גבוה".'],
+      " בביקוש גבוה. ",
+      ["דמי השכירות משולמים בתחילת כל חודש", null, "אופן התשלום לא משנה את התוצאה בבעיה הזו. זה מידע רקע."],
+      "."
+    ],
+    alts:   [["s", "מחסן קטן"], ["m", "מחסן בינוני"], ["l", "מחסן גדול"]],
+    states: [["low", "ביקוש נמוך"], ["high", "ביקוש גבוה"]],
+    pay: {
+      "s|low":  [40,  "מחסן קטן יניב רווח של 40 אלף ₪ אם הביקוש יהיה נמוך"],
+      "s|high": [60,  "ו־60 אלף ₪ אם יהיה גבוה"],
+      "m|low":  [30,  "מחסן בינוני יניב 30 אלף ₪ בביקוש נמוך"],
+      "m|high": [90,  "ו־90 אלף ₪ בביקוש גבוה"],
+      "l|low":  [-20, "מחסן גדול יגרום להפסד של 20 אלף ₪ בביקוש נמוך"],
+      "l|high": [140, "אבל יניב 140 אלף ₪ בביקוש גבוה"]
+    },
+    matrixDistract: [
+      ["85", "85 הוא מספר העובדים בחברה. הוא לא תוצאה של ההחלטה, ולכן הוא לא תגמול."],
+      ["2012", "שנת ההקמה של החברה היא מידע רקע."],
+      ["אשדוד", "המיקום זהה בכל המחסנים. הוא לא חלופה ולא מצב טבע."]
+    ],
+    wrongDecisions: [
+      ["מה יהיה הביקוש בעונת החגים", "הביקוש אינו בשליטת החברה, ולכן הוא לא החלטה. הוא מקור לאי־ודאות, כלומר מצבי הטבע."],
+      ["כמה עובדים להעסיק", "הטקסט לא עוסק בהחלטה הזו. מספר העובדים הוא מידע רקע."],
+      ["באיזו עיר לשכור מחסן", "כל המחסנים נמצאים באשדוד, ולכן אין כאן בחירה."]
+    ],
+    altDistract: [
+      ["ביקוש גבוה", "זה מצב טבע: הביקוש אינו בשליטת החברה."],
+      ["רווח של 40 אלף ₪", "זה תגמול, כלומר תוצאה של בחירה, ולא אפשרות שאפשר לבחור בה."]
+    ],
+    stateDistract: [
+      ["מחסן גדול", "זו חלופה: החברה בוחרת בה, ולכן היא בשליטתה."],
+      ["תשלום השכירות בתחילת החודש", "זה תנאי שידוע מראש, ולא אי־ודאות."]
+    ]
+  },
+  {
+    title: "הזמנת מלאי לפני שנת הלימודים",
+    decision: "כמה תיקים להזמין לקראת שנת הלימודים",
+    unit: "רווח באלפי ₪ (ככל שגבוה יותר, טוב יותר)",
+    parts: [
+      "רשת חנויות לציוד משרדי מייבאת תיקי גב מסין. ",
+      ["זמן האספקה מסין הוא שישה שבועות", null, "זמן האספקה ידוע וקבוע. הוא מסביר למה צריך להזמין מראש, אבל הוא לא חלופה ולא מצב טבע."],
+      ", ולכן מנהל הרכש צריך להחליט כבר עכשיו ",
+      ["כמה תיקים להזמין לקראת שנת הלימודים", "dec", "זו ההחלטה. כל כמות אפשרית להזמנה היא חלופה."],
+      ". הוא שוקל ",
+      ["להזמין 1,000 תיקים", "alt"], " או ", ["להזמין 2,000 תיקים", "alt"],
+      ". ",
+      ["כל תיק עולה לרשת 40 ₪ ונמכר ב־100 ₪", null, "אלה נתונים שמשמשים לחישוב התגמולים, אבל הם עצמם אינם תגמולים. תגמול הוא התוצאה הסופית של חלופה במצב טבע."],
+      ". הביקוש בפועל תלוי במצב הכלכלי במשק, שעשוי להיות ",
+      ["יציב", "state", "המצב הכלכלי אינו בשליטת הרשת ומשפיע על המכירות, ולכן הוא מצב טבע."],
+      " או ",
+      ["במיתון", "state", "המצב הכלכלי אינו בשליטת הרשת ומשפיע על המכירות, ולכן הוא מצב טבע."],
+      ". הזמנה של 1,000 תיקים תניב ",
+      ["רווח של 60 אלף ₪ בשני המצבים", "pay", "התגמול זהה בשני מצבי הטבע, כי כל 1,000 התיקים יימכרו בכל מקרה. במטריצה נרשום 60 בשני התאים."],
+      ". הזמנה של 2,000 תיקים תניב ",
+      ["רווח של 120 אלף ₪", "pay", 'זו התוצאה של השילוב "2,000 תיקים" ו"משק יציב".'],
+      " במשק יציב, אבל רק ",
+      ["20 אלף ₪", "pay", 'זו התוצאה של השילוב "2,000 תיקים" ו"מיתון".'],
+      " במיתון, כי ",
+      ["חלק מהתיקים יימכרו בהנחה גדולה", null, "זה ההסבר לתגמול הנמוך, ולא תגמול בפני עצמו."],
+      ". ",
+      ["ההסתברות למיתון מוערכת ב־30%", null, "זו ההסתברות של מצב טבע. היא חשובה לחישוב התוחלת בהמשך, אבל אינה אחד מארבעת הרכיבים שמסמנים כאן."],
+      "."
+    ],
+    alts:   [["a1", "הזמנת 1,000 תיקים"], ["a2", "הזמנת 2,000 תיקים"]],
+    states: [["st", "משק יציב"], ["rec", "מיתון"]],
+    pay: {
+      "a1|st":  [60,  "הזמנה של 1,000 תיקים תניב רווח של 60 אלף ₪ בשני המצבים"],
+      "a1|rec": [60,  "הזמנה של 1,000 תיקים תניב רווח של 60 אלף ₪ בשני המצבים"],
+      "a2|st":  [120, "הזמנה של 2,000 תיקים תניב רווח של 120 אלף ₪ במשק יציב"],
+      "a2|rec": [20,  "אבל רק 20 אלף ₪ במיתון"]
+    },
+    matrixDistract: [
+      ["40", "40 ₪ היא העלות של תיק אחד. זה נתון שמשמש לחישוב התגמול, אבל הוא לא התגמול עצמו."],
+      ["100", "100 ₪ הוא מחיר המכירה של תיק. זה נתון לחישוב, ולא תגמול."],
+      ["30%", "זו ההסתברות למיתון. היא לא נכנסת לתאי המטריצה, אלא משמשת בהמשך לחישוב התוחלת."],
+      ["שישה שבועות", "זמן האספקה ידוע וקבוע. הוא לא חלופה ולא מצב טבע."]
+    ],
+    wrongDecisions: [
+      ["מה יהיה המצב הכלכלי במשק", "המצב הכלכלי אינו בשליטת הרשת. הוא מקור לאי־ודאות, כלומר מצבי הטבע."],
+      ["מאיזו מדינה לייבא את התיקים", "הרשת כבר מייבאת מסין, ולכן אין כאן בחירה."],
+      ["באיזה מחיר למכור כל תיק", "המחיר נתון בטקסט (100 ₪), ולכן הוא לא חלק מההחלטה."]
+    ],
+    altDistract: [
+      ["מיתון", "זה מצב טבע: המצב הכלכלי אינו בשליטת הרשת."],
+      ["אספקה תוך שישה שבועות", "זמן האספקה קבוע בכל הזמנה. זו לא אפשרות נפרדת."]
+    ],
+    stateDistract: [
+      ["הזמנת 2,000 תיקים", "זו חלופה: מנהל הרכש בוחר בה, ולכן היא בשליטתו."],
+      ["זמן אספקה של שישה שבועות", "זמן האספקה ידוע וקבוע. אין בו אי־ודאות."]
+    ]
+  },
+  {
+    title: "הובלה ימית או אווירית",
+    decision: "באיזו דרך לשלוח משלוח דחוף מאירופה",
+    unit: "עלות באלפי ₪ (ככל שנמוכה יותר, טוב יותר)",
+    parts: [
+      "יבואנית של חלקי חילוף צריכה ",
+      ["לבחור באיזו דרך לשלוח משלוח דחוף מאירופה", "dec", "זו ההחלטה. כל דרך משלוח אפשרית היא חלופה."],
+      ". ",
+      ["המשלוח שוקל 2 טון", null, "משקל המשלוח זהה בכל החלופות. זה מידע רקע."],
+      ". האפשרויות הן ",
+      ["הובלה ימית", "alt"], " או ", ["הובלה אווירית", "alt"],
+      ". בשבוע הבא ",
+      ["ייתכן שתפרוץ שביתה בנמל", "state", "השביתה אינה בשליטת היבואנית ומשפיעה על העלות, ולכן היא מצב טבע."],
+      ", ו",
+      ["ייתכן שהנמל יעבוד כרגיל", "state", 'זה מצב הטבע השני. חשוב לזהות את כל מצבי הטבע, גם את המצב "הרגיל".'],
+      ". בהובלה ימית העלות הכוללת תהיה ",
+      ["12 אלף ₪", "pay", 'בבעיה הזו התגמולים הם עלויות, ולכן נעדיף ערך נמוך. זו התוצאה של "הובלה ימית" ו"נמל עובד כרגיל".'],
+      " אם הנמל יעבוד כרגיל, אבל ",
+      ["45 אלף ₪", "pay", 'זו התוצאה של "הובלה ימית" ו"שביתה". העלות כוללת קנסות על איחור.'],
+      " אם תהיה שביתה, ",
+      ["בגלל קנסות על איחור באספקה", null, "זו הסיבה לעלות הגבוהה, ולא תגמול בפני עצמו."],
+      ". הובלה אווירית תעלה ",
+      ["30 אלף ₪ בכל מקרה", "pay", "העלות זהה בשני מצבי הטבע, כי שביתה בנמל הימי לא משפיעה על הובלה אווירית. במטריצה נרשום 30 בשני התאים."],
+      ". ",
+      ["חברת התעופה דורשת תשלום מראש", null, "תנאי התשלום לא משנים את התוצאה. זה מידע רקע."],
+      "."
+    ],
+    alts:   [["sea", "הובלה ימית"], ["air", "הובלה אווירית"]],
+    states: [["ok", "הנמל עובד כרגיל"], ["strike", "שביתה בנמל"]],
+    pay: {
+      "sea|ok":     [12, "בהובלה ימית העלות הכוללת תהיה 12 אלף ₪ אם הנמל יעבוד כרגיל"],
+      "sea|strike": [45, "אבל 45 אלף ₪ אם תהיה שביתה"],
+      "air|ok":     [30, "הובלה אווירית תעלה 30 אלף ₪ בכל מקרה"],
+      "air|strike": [30, "הובלה אווירית תעלה 30 אלף ₪ בכל מקרה"]
+    },
+    matrixDistract: [
+      ["2", "2 טון הוא משקל המשלוח. הנתון זהה בכל החלופות, ולכן הוא לא תגמול."],
+      ["תשלום מראש", "תנאי התשלום לא משנים את התוצאה. זה לא חלופה ולא מצב טבע."]
+    ],
+    wrongDecisions: [
+      ["האם תהיה שביתה בנמל", "השביתה אינה בשליטת היבואנית. היא מקור לאי־ודאות, כלומר מצבי הטבע."],
+      ["כמה ישקול המשלוח", "המשקל ידוע (2 טון), ולכן אין כאן החלטה."],
+      ["מתי לשלם לחברת התעופה", "תנאי התשלום קבועים ואינם חלק מההחלטה."]
+    ],
+    altDistract: [
+      ["שביתה בנמל", "זה מצב טבע: השביתה אינה בשליטת היבואנית."],
+      ["משלוח של 2 טון", "זה נתון קבוע, ולא אפשרות לבחירה."]
+    ],
+    stateDistract: [
+      ["הובלה אווירית", "זו חלופה: היבואנית בוחרת בה, ולכן היא בשליטתה."],
+      ["קנסות על איחור", "זו הסיבה לעלות הגבוהה, ולא מצב טבע נפרד. מצב הטבע הוא השביתה."]
+    ]
+  },
+  {
+    title: "הרחבת צי המשאיות",
+    decision: "כמה משאיות חדשות לרכוש",
+    unit: "רווח שנתי נוסף באלפי ₪ (ככל שגבוה יותר, טוב יותר)",
+    parts: [
+      'חברת ההפצה "צפון־דרום" ',
+      ["מפעילה כיום 12 משאיות ומשרתת כ־40 לקוחות קבועים", null, "אלה נתוני רקע על החברה. הם זהים בכל החלופות ואינם תוצאה של ההחלטה."],
+      ". החברה מנהלת משא ומתן עם רשת סופרמרקטים גדולה, ו",
+      ["תשובת הרשת תתקבל רק בעוד חודשיים", null, "זה מסביר למה ההחלטה מתקבלת באי־ודאות, אבל מועד התשובה אינו מצב טבע. מצבי הטבע הם התשובות האפשריות של הרשת."],
+      '. המנכ"ל צריך להחליט כבר עכשיו ',
+      ["כמה משאיות חדשות לרכוש", "dec", "זו ההחלטה. כל כמות אפשרית היא חלופה."],
+      ", כי ",
+      ["זמן האספקה של משאית הוא ארבעה חודשים", null, "זמן האספקה ידוע וקבוע. הוא מסביר למה צריך להחליט עכשיו, אבל הוא לא חלופה ולא מצב טבע."],
+      ". האפשרויות שעל הפרק: ",
+      ["לא לרכוש משאיות ולהיעזר בקבלן משנה", "alt", 'גם "לא לרכוש" היא חלופה לכל דבר, וצריך לכלול אותה במטריצה ובעץ.'],
+      ", ", ["לרכוש 2 משאיות", "alt"], " או ", ["לרכוש 4 משאיות", "alt"],
+      ". ",
+      ["כל משאית חדשה עולה 450 אלף ₪", null, "זה נתון שמשמש לחישוב התגמולים, אבל הוא לא תגמול. התגמול הוא התוצאה הסופית של חלופה במצב טבע."],
+      ". ייתכן ש",
+      ["הרשת תדחה את ההצעה", "state", "תשובת הרשת אינה בשליטת החברה ומשפיעה על הרווח. גם דחייה היא מצב טבע."],
+      ", ייתכן ש",
+      ["תחתום על חוזה קטן לאזור הצפון בלבד", "state"],
+      ", וייתכן ש",
+      ["תחתום על חוזה גדול לכל הארץ", "state"],
+      ". לפי תחזית מחלקת הכספים, אם החברה תיעזר בקבלן משנה, ",
+      ["לא יהיה לה רווח נוסף", "pay", 'גם 0 הוא תגמול. זו התוצאה של "קבלן משנה" ו"דחיית ההצעה", ובמטריצה נרשום 0.'],
+      " אם ההצעה תידחה, והיא תרוויח ",
+      ["150 אלף ₪", "pay"],
+      " בחוזה קטן ו־",
+      ["250 אלף ₪", "pay"],
+      " בחוזה גדול. רכישת 2 משאיות תגרום ל",
+      ["הפסד של 120 אלף ₪", "pay", "גם הפסד הוא תגמול. במטריצה נרשום אותו כ־120-."],
+      " אם ההצעה תידחה, ותניב ",
+      ["220 אלף ₪", "pay"],
+      " בחוזה קטן ו־",
+      ["380 אלף ₪", "pay"],
+      " בחוזה גדול. רכישת 4 משאיות תגרום ל",
+      ["הפסד של 300 אלף ₪", "pay", "גם הפסד הוא תגמול. במטריצה נרשום אותו כ־300-."],
+      " אם ההצעה תידחה, ותניב ",
+      ["120 אלף ₪", "pay", "שימו לב: המספר 120 מופיע בבעיה פעמיים. כאן זה רווח מרכישת 4 משאיות בחוזה קטן, ולא ההפסד מרכישת 2 משאיות."],
+      " בחוזה קטן ו־",
+      ["600 אלף ₪", "pay"],
+      " בחוזה גדול. ",
+      ["הנהג הוותיק בחברה עובד בה כבר 25 שנה", null, "פרט רקע שאינו קשור להחלטה."],
+      "."
+    ],
+    alts:   [["sub", "קבלן משנה"], ["t2", "רכישת 2 משאיות"], ["t4", "רכישת 4 משאיות"]],
+    states: [["no", "הרשת דוחה את ההצעה"], ["small", "חוזה קטן"], ["big", "חוזה גדול"]],
+    pay: {
+      "sub|no":    [0,    "אם החברה תיעזר בקבלן משנה, לא יהיה לה רווח נוסף אם ההצעה תידחה"],
+      "sub|small": [150,  "150 אלף ₪ בחוזה קטן"],
+      "sub|big":   [250,  "250 אלף ₪ בחוזה גדול"],
+      "t2|no":     [-120, "רכישת 2 משאיות תגרום להפסד של 120 אלף ₪ אם ההצעה תידחה"],
+      "t2|small":  [220,  "220 אלף ₪ בחוזה קטן"],
+      "t2|big":    [380,  "380 אלף ₪ בחוזה גדול"],
+      "t4|no":     [-300, "רכישת 4 משאיות תגרום להפסד של 300 אלף ₪ אם ההצעה תידחה"],
+      "t4|small":  [120,  "120 אלף ₪ בחוזה קטן"],
+      "t4|big":    [600,  "600 אלף ₪ בחוזה גדול"]
+    },
+    matrixDistract: [
+      ["12", "12 הוא מספר המשאיות שיש לחברה כיום. זה מידע רקע, ולא תוצאה של ההחלטה."],
+      ["450", "450 אלף ₪ הם מחיר של משאית אחת. זה נתון לחישוב, ולא תגמול."],
+      ["ארבעה חודשים", "זמן האספקה ידוע וקבוע. הוא לא חלופה ולא מצב טבע."],
+      ["25", "הוותק של הנהג אינו קשור להחלטה."]
+    ],
+    wrongDecisions: [
+      ["האם הרשת תחתום על חוזה", "תשובת הרשת אינה בשליטת החברה. היא מקור לאי־ודאות, כלומר מצבי הטבע."],
+      ["כמה לקוחות קבועים לשרת", "הטקסט לא עוסק בהחלטה הזו. מספר הלקוחות הוא מידע רקע."],
+      ["מאיזה יצרן לקנות משאיות", "הטקסט לא מציג בחירה בין יצרנים."]
+    ],
+    altDistract: [
+      ["חוזה גדול", "זה מצב טבע: הוא תלוי בהחלטת הרשת, ולא בחברה."],
+      ["משאית במחיר 450 אלף ₪", "זה נתון על עלות, ולא אפשרות נפרדת לבחירה."]
+    ],
+    stateDistract: [
+      ["רכישת 4 משאיות", "זו חלופה: החברה בוחרת בה, ולכן היא בשליטתה."],
+      ["זמן אספקה של ארבעה חודשים", "זמן האספקה ידוע וקבוע. אין בו אי־ודאות."]
+    ]
+  }
+];
+/* טקסט הבעיה המלא נבנה מהחלקים של שלב 1 */
+PROBLEMS.forEach(p => { p.text = p.parts.map(x => typeof x === "string" ? x : x[0]).join(""); });
+
+/* ===== כלים משותפים ===== */
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const q = s => '<span class="quote">«' + esc(s) + "»</span>";
+const fmt = v => (v < 0 ? "−" + Math.abs(v) : String(v));
+const keysOf = P => P.alts.flatMap(([a]) => P.states.map(([s]) => a + "|" + s));
+
+/* טקסט עם עטיפה של המשפטים שמהם נלקחו התגמולים. מחזיר את רשימת המשפטים. */
+function renderSourceText(P, el) {
+  const list = [...new Set(Object.values(P.pay).map(v => v[1]))];
+  const found = list.map((s, k) => ({ k, s, at: P.text.indexOf(s) }))
+    .filter(f => f.at >= 0).sort((a, b) => a.at - b.at);
+  let html = "", pos = 0;
+  found.forEach(f => {
+    if (f.at < pos) return;
+    html += esc(P.text.slice(pos, f.at)) + '<span class="src" data-src="' + f.k + '">' + esc(f.s) + "</span>";
+    pos = f.at + f.s.length;
+  });
+  el.innerHTML = html + esc(P.text.slice(pos));
+  return list;
+}
+function flashEl(el) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+}
+
+/* =====================================================================
+   SCORM 1.2 – דיווח התקדמות ל־Moodle
+   כשהקובץ נפתח מחוץ ל־Moodle אין LMS, והכלי פשוט עובד בלי דיווח.
+   ===================================================================== */
+const SCORM = (() => {
+  let api = null, finished = false;
+  const startTime = Date.now();
+  function find(win) {
+    for (let n = 0; win && n < 12; n++) {
+      try { if (win.API) return win.API; } catch (e) { return null; }
+      if (win.parent === win) break;
+      win = win.parent;
+    }
+    return null;
+  }
+  const get = k => { try { return api ? String(api.LMSGetValue(k)) : ""; } catch (e) { return ""; } };
+  const set = (k, v) => { try { if (api) api.LMSSetValue(k, String(v)); } catch (e) {} };
+  const commit = () => { try { if (api) api.LMSCommit(""); } catch (e) {} };
+
+  function init() {
+    api = find(window);
+    if (!api && window.opener) { try { api = find(window.opener); } catch (e) {} }
+    if (!api) return "";
+    try { if (String(api.LMSInitialize("")) !== "true") { api = null; return ""; } } catch (e) { api = null; return ""; }
+    const st = get("cmi.core.lesson_status");
+    if (!st || st === "not attempted") set("cmi.core.lesson_status", "incomplete");
+    set("cmi.core.score.min", 0);
+    set("cmi.core.score.max", 100);
+    commit();
+    return get("cmi.suspend_data");
+  }
+  /* הציון: אחוז השלבים שהושלמו בלי "הצגת פתרון" */
+  function report(doneKeys, total) {
+    if (!api) return;
+    const n = doneKeys.length;
+    set("cmi.suspend_data", JSON.stringify(doneKeys));
+    set("cmi.core.score.raw", Math.round(n / total * 100));
+    set("cmi.core.lesson_status", n >= total ? "completed" : "incomplete");
+    set("cmi.core.exit", n >= total ? "" : "suspend");
+    commit();
+  }
+  function sessionTime() {
+    let s = Math.round((Date.now() - startTime) / 1000);
+    const h = Math.floor(s / 3600); s -= h * 3600;
+    const m = Math.floor(s / 60); s -= m * 60;
+    const p = x => String(x).padStart(2, "0");
+    return String(h).padStart(4, "0") + ":" + p(m) + ":" + p(s);
+  }
+  function finish() {
+    if (!api || finished) return;
+    finished = true;
+    set("cmi.core.session_time", sessionTime());
+    commit();
+    try { api.LMSFinish(""); } catch (e) {}
+  }
+  return { init, report, finish };
+})();
+
+/* ===== ניווט: בעיות ושלבים ===== */
+let current = 0, stage = 1;
+const doneMap = {};
+const TOTAL_STAGES = () => PROBLEMS.length * 3;
+
+function selectProblem(i) {
+  current = i;
+  document.querySelectorAll(".prob-btn").forEach((b, j) => b.classList.toggle("active", j === i));
+  S1.load(PROBLEMS[i]);
+  S2.load(PROBLEMS[i]);
+  S3.load(PROBLEMS[i]);
+  updateTabs();
+}
+function showStage(s) {
+  stage = s;
+  [1, 2, 3].forEach(n => document.getElementById("s" + n).classList.toggle("hidden", n !== s));
+  updateTabs();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function markDone(s) {
+  const k = current + "-" + s;
+  if (doneMap[k]) return;
+  doneMap[k] = true;
+  updateTabs();
+  updateOverall();
+  SCORM.report(Object.keys(doneMap), TOTAL_STAGES());
+}
+function updateOverall() {
+  const n = Object.keys(doneMap).length, total = TOTAL_STAGES();
+  document.getElementById("overall").textContent = "ההתקדמות שלכם: " + n + " מתוך " + total + " שלבים" +
+    (n >= total ? " – כל הכבוד, השלמתם את כל התרגול!" : "");
+}
+function updateTabs() {
+  document.querySelectorAll(".tab").forEach(t => {
+    const s = +t.dataset.stage;
+    t.classList.toggle("active", s === stage);
+    t.querySelector(".ok").textContent = doneMap[current + "-" + s] ? " ✓" : "";
+  });
+}
+
+/* =====================================================================
+   שלב 1: סימון רכיבים בטקסט
+   ===================================================================== */
+const S1 = (() => {
+  const root = document.getElementById("s1");
+  const $ = id => document.getElementById("s1-" + id);
+  const CATS = {
+    dec:   { name: "משתנה החלטה", tag: "ה", def: "מה צריך להחליט? השאלה שמקבל ההחלטה עונה עליה." },
+    alt:   { name: "חלופה",       tag: "ח", def: "אפשרות שמקבל ההחלטה יכול לבחור בה. היא בשליטתו." },
+    state: { name: "מצב טבע",     tag: "מ", def: "מצב עתידי שאינו בשליטת מקבל ההחלטה ומשפיע על התוצאה." },
+    pay:   { name: "תגמול",       tag: "ת", def: "התוצאה (רווח, עלות, זמן) של שילוב בין חלופה למצב טבע." }
+  };
+  const ORDER = ["dec", "alt", "state", "pay"];
+  const DEFAULT_EXP = {
+    dec:   "זו השאלה שמקבל ההחלטה צריך לענות עליה.",
+    alt:   "זו אפשרות שמקבל ההחלטה יכול לבחור בה. היא בשליטתו, ולכן היא חלופה.",
+    state: "זה מצב עתידי שאינו בשליטת מקבל ההחלטה ומשפיע על התוצאה, ולכן הוא מצב טבע.",
+    pay:   "זו התוצאה של שילוב בין חלופה למצב טבע, ולכן היא תגמול.",
+    none:  "זה מידע רקע. הוא לא משפיע על הבחירה במודל."
+  };
+  let P, selected = "dec", marks = [], PH = [], checked = false, usedSolution = false;
+
+  function build() {
+    ORDER.forEach((k, i) => {
+      const b = document.createElement("button");
+      b.className = "cat-btn c-" + k; b.dataset.cat = k;
+      b.innerHTML = '<span class="dot"></span>' + CATS[k].name + ' <span class="count" id="s1-cnt-' + k + '">0</span>';
+      b.title = "קיצור: " + (i + 1);
+      b.onclick = () => selectCat(k);
+      $("catButtons").appendChild(b);
+      const li = document.createElement("li");
+      li.className = "c-" + k;
+      li.innerHTML = '<span class="tag">' + CATS[k].name + "</span>" + CATS[k].def;
+      $("defs").appendChild(li);
+    });
+    const er = document.createElement("button");
+    er.className = "cat-btn"; er.dataset.cat = "";
+    er.innerHTML = '<span class="dot"></span>מחק';
+    er.title = "קיצור: 0";
+    er.onclick = () => selectCat(null);
+    $("catButtons").appendChild(er);
+
+    $("btnCheck").onclick = check;
+    $("btnSolution").onclick = showSolution;
+    $("btnReset").onclick = () => load(P);
+    $("next").onclick = () => showStage(2);
+    document.addEventListener("keydown", e => {
+      if (stage !== 1 || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.target.tagName === "INPUT") return;
+      if (e.key >= "1" && e.key <= "4") selectCat(ORDER[+e.key - 1]);
+      if (e.key === "0") selectCat(null);
+    });
+    selectCat("dec");
+  }
+
+  function selectCat(k) {
+    selected = k;
+    root.querySelectorAll(".cat-btn").forEach(b => b.classList.toggle("selected", (b.dataset.cat || null) === k));
+  }
+
+  function load(p) {
+    P = p;
+    const box = $("text");
+    box.innerHTML = ""; PH = [];
+    P.parts.forEach(part => {
+      if (typeof part === "string") { box.appendChild(document.createTextNode(part)); return; }
+      const idx = PH.length;
+      const sp = document.createElement("span");
+      sp.className = "ph"; sp.textContent = part[0];
+      sp.tabIndex = 0; sp.setAttribute("role", "button");
+      sp.onclick = () => mark(idx);
+      sp.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); mark(idx); } };
+      box.appendChild(sp);
+      const cat = part[1] || null;
+      PH.push({ text: part[0], cat, exp: part[2] || DEFAULT_EXP[cat || "none"], el: sp });
+    });
+    marks = PH.map(() => null);
+    usedSolution = false;
+    clearResults();
+    updateCounts();
+  }
+
+  function mark(idx) {
+    if (checked) clearResults();
+    marks[idx] = (selected === null || marks[idx] === selected) ? null : selected;
+    paint(idx);
+    updateCounts();
+  }
+  function paint(idx) {
+    const m = marks[idx], el = PH[idx].el;
+    el.className = "ph" + (m ? " c-" + m : "");
+    el.dataset.tag = m ? CATS[m].tag : "";
+    el.setAttribute("aria-label", PH[idx].text + (m ? " – מסומן כ" + CATS[m].name : ""));
+  }
+  function updateCounts() {
+    ORDER.forEach(k => { $("cnt-" + k).textContent = marks.filter(m => m === k).length; });
+  }
+  function clearResults() {
+    checked = false;
+    PH.forEach(p => p.el.removeAttribute("data-res"));
+    $("feedbackCard").classList.add("hidden");
+    $("summaryCard").classList.add("hidden");
+  }
+
+  function check() {
+    checked = true;
+    let ok = 0, total = 0;
+    const errors = [];
+    PH.forEach((p, i) => {
+      const m = marks[i];
+      let res = null;
+      if (p.cat) {
+        total++;
+        if (m === p.cat) { res = "ok"; ok++; }
+        else if (!m) res = "miss";
+        else res = "bad";
+      } else if (m) { total++; res = "bad"; }
+      if (res) p.el.dataset.res = res; else p.el.removeAttribute("data-res");
+      if (res && res !== "ok") errors.push({ res, m, p });
+    });
+    const pct = total ? Math.round(ok / total * 100) : 0;
+    $("score").textContent = "סימנתם נכון " + ok + " מתוך " + total + " (" + pct + "%)";
+    $("bar").style.width = pct + "%";
+
+    const list = $("feedback");
+    list.innerHTML = "";
+    if (!errors.length) {
+      list.innerHTML = usedSolution
+        ? '<li class="wait">זה הפתרון המלא. כיוון שהשתמשתם ב"הצגת פתרון", השלב לא נספר בהתקדמות. לחצו על "איפוס" כדי לנסות בעצמכם.</li>'
+        : '<li class="good">כל הכבוד! זיהיתם נכון את כל רכיבי הבעיה. למטה מופיע סיכום, ומשם אפשר לעבור לבניית מטריצת התגמולים.</li>';
+      showSummary();
+      if (!usedSolution) markDone(1);
+    } else {
+      errors.forEach(e => {
+        const qq = '<span class="quote">«' + esc(e.p.text) + "»</span> ";
+        let msg;
+        if (e.res === "miss") msg = qq + "לא סומן. זה " + CATS[e.p.cat].name + ". ";
+        else if (e.p.cat) msg = qq + "סומן כ" + CATS[e.m].name + ", אבל זה " + CATS[e.p.cat].name + ". ";
+        else msg = qq + "סומן כ" + CATS[e.m].name + ", אבל זה מידע רקע. ";
+        const li = document.createElement("li");
+        li.innerHTML = msg + esc(e.p.exp);
+        li.title = "לחצו כדי לראות את הקטע בטקסט";
+        li.onclick = () => flashEl(e.p.el);
+        list.appendChild(li);
+      });
+      if (ok) {
+        const li = document.createElement("li");
+        li.className = "good";
+        li.textContent = 'קטעים שסומנו נכון מסומנים ב־✓. תקנו את הטעויות ולחצו שוב על "בדיקה".';
+        list.appendChild(li);
+      }
+    }
+    $("feedbackCard").classList.remove("hidden");
+  }
+
+  function showSolution() {
+    usedSolution = true;
+    marks = PH.map(p => p.cat);
+    PH.forEach((_, i) => paint(i));
+    updateCounts();
+    check();
+  }
+
+  function showSummary() {
+    const g = $("summary");
+    g.innerHTML = "";
+    ORDER.forEach(k => {
+      const items = PH.filter(p => p.cat === k);
+      const box = document.createElement("div");
+      box.className = "sum-box c-" + k;
+      box.innerHTML = "<h3>" + CATS[k].name + " (" + items.length + ")</h3><ul>" +
+        items.map(p => "<li>" + esc(p.text) + "</li>").join("") + "</ul>";
+      g.appendChild(box);
+    });
+    const a = PH.filter(p => p.cat === "alt").length;
+    const s = PH.filter(p => p.cat === "state").length;
+    const pay = PH.filter(p => p.cat === "pay").length;
+    let note = "במטריצת התגמולים יהיו " + a + " שורות (חלופות) ו־" + s + " עמודות (מצבי טבע), כלומר " + (a * s) + " תאים.";
+    if (pay !== a * s) note += " שימו לב: בטקסט יש רק " + pay + " תגמולים, כי לפעמים אותו תגמול מתאים ליותר מתא אחד.";
+    $("sumNote").textContent = note;
+    $("summaryCard").classList.remove("hidden");
+  }
+
+  build();
+  return { load };
+})();
+
+/* =====================================================================
+   שלב 2: בניית מטריצת תגמולים בגרירה
+   ===================================================================== */
+const S2 = (() => {
+  const root = document.getElementById("s2");
+  const $ = id => document.getElementById("s2-" + id);
+  const bank = $("bank");
+  const PLACEHOLDER = { r: "חלופה", c: "מצב טבע", x: "תגמול" };
+  let P, cards, place, selected, checked, results, srcList, usedSolution = false;
+
+  const cardById = id => cards.find(c => c.id === id);
+  const slotOf = cardId => Object.keys(place).find(s => place[s] === cardId);
+  const slotEl = k => root.querySelector('.slot[data-slot="' + k + '"]');
+
+  function load(p) {
+    P = p;
+    cards = [];
+    P.alts.forEach(([k, l]) => cards.push({ id: "a_" + k, type: "alt", key: k, label: l }));
+    P.states.forEach(([k, l]) => cards.push({ id: "s_" + k, type: "state", key: k, label: l }));
+    Object.keys(P.pay).forEach(k => cards.push({ id: "p_" + k, type: "pay", val: P.pay[k][0], label: fmt(P.pay[k][0]) }));
+    P.matrixDistract.forEach(([l, why], n) => cards.push({ id: "d_" + n, type: "x", label: l, why }));
+    cards = shuffle(cards);
+    place = {}; selected = null; checked = false; results = {}; usedSolution = false;
+    srcList = renderSourceText(P, $("text"));
+    $("decision").innerHTML = "<b>משתנה ההחלטה:</b> " + esc(P.decision);
+    $("unit").textContent = "התגמולים: " + P.unit;
+    buildMatrix();
+    clearResults();
+    render();
+  }
+
+  function buildMatrix() {
+    const n = P.alts.length, m = P.states.length;
+    let h = '<tr><td class="corner">מצבי טבע →<br>חלופות ↓</td>';
+    for (let j = 0; j < m; j++) h += '<td class="slot col-h" data-slot="c' + j + '"></td>';
+    h += "</tr>";
+    for (let i = 0; i < n; i++) {
+      h += '<tr><td class="slot row-h" data-slot="r' + i + '"></td>';
+      for (let j = 0; j < m; j++) h += '<td class="slot cell" data-slot="x' + i + "_" + j + '"></td>';
+      h += "</tr>";
+    }
+    $("matrix").innerHTML = h;
+    root.querySelectorAll(".slot").forEach(addDropTarget);
+  }
+
+  function makeChip(c) {
+    const el = document.createElement("span");
+    el.className = "chip" + (selected === c.id ? " selected" : "");
+    el.textContent = c.label;
+    el.dir = "auto";
+    el.draggable = true;
+    el.dataset.id = c.id;
+    el.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", c.id); el.classList.add("dragging"); });
+    el.addEventListener("dragend", () => el.classList.remove("dragging"));
+    el.addEventListener("dblclick", e => { e.stopPropagation(); unplace(c.id); });
+    return el;
+  }
+
+  function render() {
+    bank.innerHTML = "";
+    const free = cards.filter(c => !slotOf(c.id));
+    free.forEach(c => bank.appendChild(makeChip(c)));
+    if (!free.length) bank.innerHTML = '<span class="bank-empty">כל הכרטיסים הוצבו.</span>';
+    root.querySelectorAll(".slot").forEach(s => {
+      const k = s.dataset.slot;
+      s.innerHTML = "";
+      if (place[k]) s.appendChild(makeChip(cardById(place[k])));
+      else s.innerHTML = '<span class="ph-text">' + PLACEHOLDER[k[0]] + "</span>";
+      if (checked && results[k]) s.dataset.res = results[k].res; else s.removeAttribute("data-res");
+    });
+  }
+
+  function placeCard(cardId, slotKey) {
+    const from = slotOf(cardId);
+    if (from === slotKey) return;
+    if (checked) clearResults();
+    const occupant = place[slotKey];
+    if (from) { if (occupant) place[from] = occupant; else delete place[from]; }
+    place[slotKey] = cardId;
+    selected = null;
+    render();
+  }
+  function unplace(cardId) {
+    const from = slotOf(cardId);
+    if (!from) return;
+    if (checked) clearResults();
+    delete place[from];
+    selected = null;
+    render();
+  }
+
+  function addDropTarget(el) {
+    el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("over"); });
+    el.addEventListener("dragleave", () => el.classList.remove("over"));
+    el.addEventListener("drop", e => {
+      e.preventDefault(); el.classList.remove("over");
+      const id = e.dataTransfer.getData("text/plain");
+      if (!id || !cardById(id)) return;
+      if (el === bank) unplace(id); else placeCard(id, el.dataset.slot);
+    });
+  }
+
+  root.addEventListener("click", e => {
+    const chip = e.target.closest(".chip");
+    const slot = e.target.closest(".slot");
+    const inBank = e.target.closest(".bank");
+    if (chip && !(selected && slot && selected !== chip.dataset.id)) {
+      selected = (selected === chip.dataset.id) ? null : chip.dataset.id;
+      render();
+      if (slot && checked) showSource(slot.dataset.slot);
+      return;
+    }
+    if (slot) {
+      if (selected) { placeCard(selected, slot.dataset.slot); return; }
+      if (checked) showSource(slot.dataset.slot);
+      return;
+    }
+    if (inBank && selected) unplace(selected);
+  });
+
+  function clearResults() {
+    checked = false; results = {};
+    $("feedbackCard").classList.add("hidden");
+    $("source").classList.add("hidden");
+    $("next").classList.add("hidden");
+    root.querySelectorAll(".src.on").forEach(s => s.classList.remove("on"));
+  }
+
+  function headerKeys(i, j) {
+    const r = cardById(place["r" + i]), c = cardById(place["c" + j]);
+    if (r && r.type === "alt" && c && c.type === "state") return { alt: r, state: c, key: r.key + "|" + c.key };
+    return null;
+  }
+  function misplacedMsg(c, where) {
+    if (c.type === "x") return q(c.label) + " לא שייך למטריצה. " + esc(c.why);
+    const home = { alt: "חלופה, ולכן מקומה בכותרות השורות", state: "מצב טבע, ולכן מקומו בכותרות העמודות", pay: "תגמול, ולכן מקומו בתוך אחד התאים" }[c.type];
+    return q(c.label) + " הוא " + home + " ולא " + where + ".";
+  }
+
+  function check() {
+    checked = true; results = {};
+    const n = P.alts.length, m = P.states.length;
+    for (let i = 0; i < n; i++) {
+      const c = cardById(place["r" + i]);
+      results["r" + i] = !c ? { res: "miss", msg: "כותרת שורה " + (i + 1) + " ריקה. הציבו בה חלופה." }
+        : c.type === "alt" ? { res: "ok" } : { res: "bad", msg: misplacedMsg(c, "בכותרת שורה") };
+    }
+    for (let j = 0; j < m; j++) {
+      const c = cardById(place["c" + j]);
+      results["c" + j] = !c ? { res: "miss", msg: "כותרת עמודה " + (j + 1) + " ריקה. הציבו בה מצב טבע." }
+        : c.type === "state" ? { res: "ok" } : { res: "bad", msg: misplacedMsg(c, "בכותרת עמודה") };
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const id = "x" + i + "_" + j, c = cardById(place[id]), h = headerKeys(i, j);
+      if (c && c.type !== "pay") { results[id] = { res: "bad", msg: misplacedMsg(c, "בתוך תא") }; continue; }
+      if (!h) { results[id] = { res: "wait", msg: "תא בשורה " + (i + 1) + " ובעמודה " + (j + 1) + ": אי אפשר לבדוק אותו עד שהכותרות שלו יהיו נכונות." }; continue; }
+      const where = "בתא " + q(h.alt.label) + " × " + q(h.state.label);
+      if (!c) results[id] = { res: "miss", msg: where + " חסר תגמול. לחצו כאן כדי לראות את המשפט הרלוונטי בטקסט." };
+      else if (c.val === P.pay[h.key][0]) results[id] = { res: "ok" };
+      else results[id] = { res: "bad", msg: where + " הערך " + q(c.label) + " לא מתאים. לחצו כאן כדי לראות בטקסט את המשפט שממנו צריך לקחת את התגמול." };
+    }
+
+    const all = Object.keys(results);
+    const ok = all.filter(k => results[k].res === "ok").length;
+    const pct = Math.round(ok / all.length * 100);
+    $("score").textContent = "נכון: " + ok + " מתוך " + all.length + " מקומות במטריצה (" + pct + "%)";
+    $("bar").style.width = pct + "%";
+
+    const list = $("feedback");
+    list.innerHTML = "";
+    const errs = all.filter(k => results[k].res !== "ok");
+    if (!errs.length) {
+      list.innerHTML = usedSolution
+        ? '<li class="wait">זה הפתרון המלא. כיוון שהשתמשתם ב"הצגת פתרון", השלב לא נספר בהתקדמות. לחצו על "איפוס" כדי לנסות בעצמכם. לחצו על תא כדי לראות מאיזה משפט הוא נלקח.</li>'
+        : '<li class="good">כל הכבוד! המטריצה נכונה. לחצו על תא כדי לראות מאיזה משפט בטקסט הוא נלקח.</li>';
+      $("next").classList.remove("hidden");
+      if (!usedSolution) markDone(2);
+    } else {
+      errs.forEach(k => {
+        const li = document.createElement("li");
+        if (results[k].res === "wait") li.className = "wait";
+        li.innerHTML = results[k].msg;
+        li.onclick = () => { flashEl(slotEl(k)); if (k[0] === "x") showSource(k, true); };
+        list.appendChild(li);
+      });
+    }
+    $("feedbackCard").classList.remove("hidden");
+    render();
+  }
+
+  function showSource(slotKey, noScroll) {
+    if (!slotKey || slotKey[0] !== "x") return;
+    const [i, j] = slotKey.slice(1).split("_").map(Number);
+    const h = headerKeys(i, j), box = $("source");
+    root.querySelectorAll(".src.on").forEach(s => s.classList.remove("on"));
+    if (!h) {
+      box.textContent = "כדי לראות על איזה משפט התא מבוסס, הציבו קודם חלופה ומצב טבע נכונים בכותרות של השורה והעמודה שלו.";
+    } else {
+      const src = P.pay[h.key][1];
+      box.innerHTML = "התא " + q(h.alt.label) + " × " + q(h.state.label) + " מבוסס על המשפט: " + q(src);
+      const span = root.querySelector('.src[data-src="' + srcList.indexOf(src) + '"]');
+      if (span) { span.classList.add("on"); if (!noScroll) span.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    }
+    box.classList.remove("hidden");
+  }
+
+  function showSolution() {
+    usedSolution = true;
+    place = {};
+    P.alts.forEach(([k], i) => place["r" + i] = "a_" + k);
+    P.states.forEach(([k], j) => place["c" + j] = "s_" + k);
+    P.alts.forEach(([a], i) => P.states.forEach(([s], j) => place["x" + i + "_" + j] = "p_" + a + "|" + s));
+    selected = null;
+    check();
+  }
+
+  addDropTarget(bank);
+  $("btnCheck").onclick = check;
+  $("btnSolution").onclick = showSolution;
+  $("btnReset").onclick = () => load(P);
+  $("next").onclick = () => showStage(3);
+  return { load };
+})();
+
+/* =====================================================================
+   שלב 3: בניית עץ החלטה מודרכת
+   ===================================================================== */
+const S3 = (() => {
+  const root = document.getElementById("s3");
+  const $ = id => document.getElementById("s3-" + id);
+  let P, d1, d2, d3, leafOK, shown, justDone, opts1, opts2, opts3, srcList, lastMsg;
+
+  const keys = () => keysOf(P);
+  const altName = k => P.alts.find(x => x[0] === k)[1];
+  const stateName = k => P.states.find(x => x[0] === k)[1];
+  const allLeaves = () => keys().every(k => leafOK[k]);
+
+  const STEP_INFO = {
+    1: { title: "שאלה 1 מתוך 4: מה עליך להחליט?", hint: "בחרו את השאלה שמקבל ההחלטה צריך לענות עליה.", type: "radio" },
+    2: { title: "שאלה 2 מתוך 4: מה האפשרויות שביכולתך לבחור?", hint: "סמנו את כל החלופות. חלופה היא אפשרות שנמצאת בשליטת מקבל ההחלטה.", type: "checkbox" },
+    3: { title: "שאלה 3 מתוך 4: מה לא בשליטתך?", hint: "סמנו את כל מצבי הטבע: מצבים עתידיים שמשפיעים על התוצאה ואינם בשליטת מקבל ההחלטה.", type: "checkbox" }
+  };
+  const SUCCESS = {
+    1: "נכון! ההחלטה היא שורש העץ, והיא מסומנת בריבוע (צומת 1).",
+    2: "נכון! לכל חלופה יוצא ענף מצומת ההחלטה. בסוף כל ענף יש צומת מקרה (עיגול).",
+    3: "נכון! מכל צומת מקרה יוצא ענף לכל מצב טבע. בקצה כל ענף ייכתב התגמול.",
+    4: "כל הכבוד! העץ מלא. כל מסלול מהשורש ועד הקצה מתאים לתא אחד במטריצת התגמולים."
+  };
+
+  function load(p) {
+    P = p;
+    d1 = d2 = d3 = false; leafOK = {}; shown = {}; justDone = 0; lastMsg = "";
+    opts1 = shuffle([{ t: P.decision, ok: true }].concat(P.wrongDecisions.map(([t, why]) => ({ t, ok: false, why }))));
+    opts2 = shuffle(P.alts.map(([, t]) => ({ t, ok: true })).concat(P.altDistract.map(([t, why]) => ({ t, ok: false, why }))));
+    opts3 = shuffle(P.states.map(([, t]) => ({ t, ok: true })).concat(P.stateDistract.map(([t, why]) => ({ t, ok: false, why }))));
+    srcList = renderSourceText(P, $("text"));
+    update();
+  }
+
+  function highlightSources(keyList) {
+    root.querySelectorAll(".src.on").forEach(s => s.classList.remove("on"));
+    keyList.forEach(k => {
+      const el = root.querySelector('.src[data-src="' + srcList.indexOf(P.pay[k][1]) + '"]');
+      if (el) el.classList.add("on");
+    });
+  }
+
+  function update() {
+    const stepNow = !d1 ? 1 : !d2 ? 2 : !d3 ? 3 : !allLeaves() ? 4 : 5;
+    [...$("progress").children].forEach((s, i) => {
+      s.className = i + 1 < stepNow ? "done" : i + 1 === stepNow ? "cur" : "";
+    });
+    const done = [];
+    const tagShown = n => shown[n] ? ' <span class="shown">(התשובה הוצגה)</span>' : "";
+    if (d1) done.push("משתנה ההחלטה: " + esc(P.decision) + tagShown(1));
+    if (d2) done.push("חלופות: " + P.alts.map(a => esc(a[1])).join(", ") + tagShown(2));
+    if (d3) done.push("מצבי טבע: " + P.states.map(s => esc(s[1])).join(", ") + tagShown(3));
+    if (stepNow === 5) done.push("כל התגמולים הוזנו" + tagShown(4));
+    $("doneList").innerHTML = done.map(d => "<li>" + d + "</li>").join("");
+
+    if (stepNow <= 3) renderChoice(stepNow);
+    else if (stepNow === 4) renderLeaves();
+    else renderFinal();
+    drawTree();
+    renderMatrix(stepNow === 5);
+  }
+
+  function renderChoice(n) {
+    const info = STEP_INFO[n], opts = [null, opts1, opts2, opts3][n];
+    let h = "<h2>" + info.title + "</h2>" + (lastMsg || "");
+    h += '<p class="hint">' + info.hint + '</p><div class="opts">';
+    opts.forEach((o, i) => { h += '<label><input type="' + info.type + '" name="s3opt" value="' + i + '">' + esc(o.t) + "</label>"; });
+    h += '</div><div class="row"><button class="primary" id="s3-btnCheck">בדיקה</button><button id="s3-btnShow">הצגת תשובה</button></div><div id="s3-fb"></div>';
+    $("stepBox").innerHTML = h;
+    $("btnCheck").onclick = () => checkChoice(n);
+    $("btnShow").onclick = () => { shown[n] = true; complete(n); };
+  }
+
+  function checkChoice(n) {
+    const opts = [null, opts1, opts2, opts3][n];
+    const sel = [...root.querySelectorAll('input[name="s3opt"]:checked')].map(x => opts[+x.value]);
+    const fb = $("fb");
+    if (!sel.length) { fb.innerHTML = '<div class="msg bad">עוד לא בחרתם תשובה.</div>'; return; }
+    const wrong = sel.filter(o => !o.ok);
+    const missing = opts.filter(o => o.ok).length - sel.filter(o => o.ok).length;
+    if (!wrong.length && !missing) { complete(n); return; }
+    let h = '<div class="msg bad">עוד לא. <ul>';
+    wrong.forEach(o => { h += "<li>" + q(o.t) + ": " + esc(o.why) + "</li>"; });
+    if (missing && n > 1) {
+      const what = n === 2 ? "חלופות" : "מצבי טבע";
+      h += "<li>" + (missing === 1 ? "חסר עוד פריט אחד" : "חסרים עוד " + missing + " פריטים") + " ברשימת ה" + what + ". קראו שוב את הטקסט.</li>";
+    }
+    fb.innerHTML = h + "</ul></div>";
+  }
+
+  function complete(n) {
+    if (n === 1) d1 = true;
+    if (n === 2) d2 = true;
+    if (n === 3) d3 = true;
+    justDone = n;
+    lastMsg = '<div class="msg good">' + SUCCESS[n] + "</div>";
+    update();
+  }
+
+  function renderLeaves() {
+    let h = "<h2>שאלה 4 מתוך 4: מה התוצאה בכל מקרה?</h2>" + (lastMsg || "");
+    h += '<p class="hint">כתבו את התגמול בכל קצה של העץ, לפי הטקסט. התגמולים: ' + esc(P.unit) + ". הפסד כותבים כמספר שלילי, למשל 20-.</p>";
+    h += '<table class="leaves" dir="ltr">';
+    keys().forEach(k => {
+      const [a, s] = k.split("|");
+      const ok = leafOK[k];
+      h += '<tr><td><span class="tag tag-alt">' + esc(altName(a)) + '</span></td><td>+</td><td><span class="tag tag-state">' + esc(stateName(s)) +
+        '</span></td><td><input id="s3-in-' + k + '" inputmode="numeric" autocomplete="off"' +
+        (ok ? ' class="ok" disabled value="' + P.pay[k][0] + '"' : "") + "></td></tr>";
+    });
+    h += '</table><div class="row"><button class="primary" id="s3-btnCheck">בדיקה</button><button id="s3-btnShow">הצגת תשובה</button></div><div id="s3-fb"></div>';
+    $("stepBox").innerHTML = h;
+    $("btnCheck").onclick = checkLeaves;
+    $("btnShow").onclick = () => {
+      shown[4] = true; keys().forEach(k => leafOK[k] = true); justDone = 4;
+      lastMsg = '<div class="msg good">' + SUCCESS[4] + "</div>"; highlightSources([]); update();
+    };
+    root.querySelectorAll("table.leaves input").forEach(inp =>
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") checkLeaves(); }));
+  }
+
+  function parseNum(s) {
+    s = String(s).replace(/[−–]/g, "-").replace(/[,\s₪]/g, "");
+    if (/^\d+(\.\d+)?-$/.test(s)) s = "-" + s.slice(0, -1); // "20-" כפי שנכתב לפעמים בעברית
+    return s === "" ? NaN : Number(s);
+  }
+
+  function checkLeaves() {
+    const wrong = [], empty = [];
+    let newOk = false;
+    keys().forEach(k => {
+      if (leafOK[k]) return;
+      const v = parseNum($("in-" + k).value);
+      if (isNaN(v)) { empty.push(k); return; }
+      if (v === P.pay[k][0]) { leafOK[k] = true; newOk = true; }
+      else wrong.push(k);
+    });
+    justDone = newOk ? 4 : 0;
+    if (allLeaves()) {
+      lastMsg = '<div class="msg good">' + SUCCESS[4] + "</div>";
+      highlightSources([]);
+      update();
+      return;
+    }
+    const vals = {};
+    keys().forEach(k => { if (!leafOK[k]) vals[k] = $("in-" + k).value; });
+    lastMsg = "";
+    update();
+    keys().forEach(k => {
+      if (leafOK[k]) return;
+      const inp = $("in-" + k);
+      inp.value = vals[k];
+      if (wrong.includes(k)) inp.classList.add("bad");
+    });
+    highlightSources(wrong);
+    const name = k => q(altName(k.split("|")[0])) + " + " + q(stateName(k.split("|")[1]));
+    let h = '<div class="msg bad"><ul>';
+    wrong.forEach(k => { h += "<li>" + name(k) + ": הערך לא נכון. המשפט הרלוונטי מודגש בצהוב בטקסט הבעיה.</li>"; });
+    if (empty.length) h += "<li>עוד " + empty.length + " קצוות בלי ערך.</li>";
+    $("fb").innerHTML = h + "</ul></div>";
+  }
+
+  function renderFinal() {
+    const n = P.alts.length, m = P.states.length;
+    let h = "<h2>העץ הושלם</h2>" + (lastMsg || "");
+    h += '<p class="note">בעץ יש ' + n + " חלופות, ומכל אחת יוצאים " + m + " ענפים של מצבי טבע. לכן יש בו " + (n * m) +
+      " קצוות, בדיוק כמו מספר התאים במטריצה (" + n + " × " + m + ").</p>";
+    h += '<p class="note">מספור הצמתים: צומת 1 הוא צומת ההחלטה, וצמתים 2–' + (n + 1) +
+      " הם צומתי המקרה. התגמולים בקצות הענפים אינם צמתים, ולכן אין להם מספר.</p>";
+    const idx = PROBLEMS.indexOf(P);
+    h += '<div class="row"><button id="s3-btnAgain">התחלת העץ מחדש</button>' +
+      (idx < PROBLEMS.length - 1 ? '<button class="primary" id="s3-btnNext">לבעיה הבאה ←</button>'
+        : '<span class="note"><b>סיימתם את כל הבעיות!</b></span>') + "</div>";
+    const usedShow = Object.keys(shown).length > 0;
+    if (usedShow) h += '<p class="note" style="color:#6b7280">כיוון שהשתמשתם ב"הצגת תשובה", השלב לא נספר בהתקדמות. אפשר ללחוץ על "התחלת העץ מחדש" ולנסות בעצמכם.</p>';
+    $("stepBox").innerHTML = h;
+    $("btnAgain").onclick = () => load(P);
+    if ($("btnNext")) $("btnNext").onclick = () => { selectProblem(idx + 1); showStage(1); };
+    if (!usedShow) markDone(3);
+  }
+
+  /* העץ נבנה משמאל לימין: השורש משמאל, התגמולים מימין */
+  function drawTree() {
+    const wrap = $("treeWrap"), cap = $("decisionCap");
+    if (!d1) {
+      cap.classList.add("hidden");
+      wrap.innerHTML = '<div class="placeholder">העץ ייבנה כאן תוך כדי שתענו על השאלות.</div>';
+      return;
+    }
+    cap.innerHTML = "<b>ההחלטה (שורש העץ):</b> " + esc(P.decision);
+    cap.classList.remove("hidden");
+
+    const n = P.alts.length, m = P.states.length, L = n * m;
+    const LH = 50, TOP = 44, H = TOP + L * LH + 10;
+    const RX = 50, CX = 380, TX = 640;
+    const ly = k => TOP + k * LH + LH / 2;
+    const cy = i => (ly(i * m) + ly(i * m + m - 1)) / 2;
+    const ry = (cy(0) + cy(n - 1)) / 2;
+    const g = st => (justDone === st ? " grow" : "");
+    const num = (x, y, t, cls, st) => '<text class="nnum ' + cls + g(st) + '" x="' + x + '" y="' + (y + 4) + '">' + t + "</text>";
+
+    let s = '<svg viewBox="0 0 800 ' + H + '" role="img" aria-label="עץ החלטה">';
+    s += '<text class="col-h" x="' + RX + '" y="20">החלטה</text>';
+    if (d2) s += '<text class="col-h" x="' + CX + '" y="20">מצבי טבע</text>';
+    if (d3) s += '<text class="col-h" x="' + (TX + 30) + '" y="20">תגמול</text>';
+
+    if (d2) P.alts.forEach(([a, al], i) => {
+      const y = cy(i);
+      s += '<path class="branch' + g(2) + '" data-a="' + a + '" d="M' + (RX + 16) + "," + ry + " L" + (CX - 180) + "," + y + " L" + (CX - 14) + "," + y + '"/>';
+      s += '<text class="blabel' + g(2) + '" x="' + (CX - 97) + '" y="' + (y - 8) + '">' + esc(al) + "</text>";
+      if (d3) P.states.forEach(([st, sl], j) => {
+        const k = a + "|" + st, yy = ly(i * m + j), known = leafOK[k];
+        s += '<path class="branch' + g(3) + '" data-key="' + k + '" d="M' + (CX + 14) + "," + y + " L" + (TX - 180) + "," + yy + " L" + TX + "," + yy + '"/>';
+        s += '<text class="blabel' + g(3) + '" x="' + (TX - 90) + '" y="' + (yy - 8) + '">' + esc(sl) + "</text>";
+        /* בקצה הענף רק התגמול – זה לא צומת */
+        s += '<g class="leaf' + g(3) + '" data-key="' + k + '" data-a="' + a + '">' +
+          '<rect class="hit" x="' + TX + '" y="' + (yy - 16) + '" width="100" height="32"/>' +
+          '<text class="val' + (known ? (justDone === 4 ? " grow" : "") : " unknown") + '" x="' + (TX + 8) + '" y="' + (yy + 5) + '">' +
+          (known ? fmt(P.pay[k][0]) : "?") + "</text></g>";
+      });
+      s += '<circle class="cnode' + g(2) + '" cx="' + CX + '" cy="' + y + '" r="14"/>' + num(CX, y, i + 2, "", 2);
+    });
+    s += '<rect class="dnode' + g(1) + '" x="' + (RX - 16) + '" y="' + (ry - 16) + '" width="32" height="32"/>' + num(RX, ry, 1, "", 1);
+    s += "</svg>";
+    wrap.innerHTML = s;
+
+    wrap.querySelectorAll(".leaf").forEach(el => {
+      const k = el.dataset.key;
+      el.addEventListener("mouseenter", () => link(k, true));
+      el.addEventListener("mouseleave", () => link(k, false));
+      el.addEventListener("click", () => { const inp = $("in-" + k); if (inp && !inp.disabled) inp.focus(); });
+    });
+  }
+
+  function renderMatrix(show) {
+    $("matrixCard").classList.toggle("hidden", !show);
+    if (!show) return;
+    let h = '<table class="matrix" dir="ltr"><tr><th></th>' + P.states.map(([, l]) => '<th class="state">' + esc(l) + "</th>").join("") + "</tr>";
+    P.alts.forEach(([a, al]) => {
+      h += '<tr><th class="alt">' + esc(al) + "</th>";
+      P.states.forEach(([st]) => {
+        const k = a + "|" + st;
+        h += '<td data-key="' + k + '">' + fmt(P.pay[k][0]) + "</td>";
+      });
+      h += "</tr>";
+    });
+    $("matrixWrap").innerHTML = h + "</table>";
+    $("matrixNote").textContent = "התגמולים: " + P.unit + ".";
+    $("matrixWrap").querySelectorAll("td").forEach(td => {
+      td.addEventListener("mouseenter", () => link(td.dataset.key, true));
+      td.addEventListener("mouseleave", () => link(td.dataset.key, false));
+    });
+  }
+
+  function link(k, on) {
+    const a = k.split("|")[0];
+    root.querySelectorAll('[data-key="' + k + '"], .branch[data-a="' + a + '"]').forEach(el => el.classList.toggle("hl", on));
+  }
+
+  return { load };
+})();
+
+/* ===== הפעלה ===== */
+PROBLEMS.forEach((p, i) => {
+  const b = document.createElement("button");
+  b.className = "prob-btn"; b.textContent = (i + 1) + ". " + p.title;
+  b.onclick = () => selectProblem(i);
+  document.getElementById("probButtons").appendChild(b);
+});
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => showStage(+t.dataset.stage));
+/* שחזור התקדמות שנשמרה ב־Moodle */
+(() => {
+  const saved = SCORM.init();
+  if (!saved) return;
+  try { JSON.parse(saved).forEach(k => { doneMap[k] = true; }); } catch (e) {}
+})();
+window.addEventListener("pagehide", SCORM.finish);
+window.addEventListener("beforeunload", SCORM.finish);
+updateOverall();
+selectProblem(0);
+showStage(1);
+</script>
+</body>
+</html>
