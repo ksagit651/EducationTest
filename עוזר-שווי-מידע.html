@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קבלת החלטות עם מידע</title>
+<style>
+  /* ===== עיצוב משותף ===== */
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: "Segoe UI", Arial, "Heebo", sans-serif;
+    background: #f6f7fb; color: #1f2937; line-height: 1.6;
+  }
+  .app { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .sub { margin: 0 0 16px; color: #4b5563; }
+  .card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .label { font-weight: 600; margin-left: 6px; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 8px;
+    border: 1px solid #d1d5db; background: #fff; padding: 6px 12px; color: inherit;
+  }
+  button:hover { background: #f3f4f6; }
+  button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .prob-btn.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+  [hidden] { display: none !important; }
+
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .tab {
+    padding: 10px 8px; border-radius: 10px; border: 2px solid #d1d5db; background: #fff;
+    font-weight: 600; text-align: center;
+  }
+  .tab .num {
+    display: inline-block; width: 1.6em; height: 1.6em; line-height: 1.6em; border-radius: 50%;
+    background: #e5e7eb; margin-left: 6px;
+  }
+  .tab.active { border-color: #2563eb; background: #eff6ff; }
+  .tab.active .num { background: #2563eb; color: #fff; }
+  .tab .ok { color: #16a34a; }
+  #overall { margin: 0 0 14px; font-size: .9rem; color: #374151; }
+  .stage-h { font-size: 1.25rem; margin: 0 0 4px; }
+  @media (max-width: 560px) {
+    .tab { font-size: .85rem; padding: 8px 4px; }
+    .tab .num { display: block; margin: 0 auto 2px; }
+  }
+
+/* ===== שלב 1 ===== */
+#t1 * { box-sizing: border-box; }
+#t1 body { margin: 0; padding: 16px;
+    font-family: "Segoe UI", Arial, "Heebo", sans-serif;
+    background: #f6f7fb; color: #1f2937; line-height: 1.6; }
+#t1 .app { max-width: 920px; margin: 0 auto; }
+#t1 h1 { font-size: 1.5rem; margin: 0 0 4px; }
+#t1 h2 { font-size: 1.1rem; margin: 0 0 8px; }
+#t1 .sub { margin: 0 0 16px; color: #4b5563; }
+#t1 .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 16px; margin-bottom: 14px; }
+#t1 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#t1 .label { font-weight: 600; margin-left: 6px; }
+#t1 button { font: inherit; cursor: pointer; border-radius: 8px;
+    border: 1px solid #d1d5db; background: #fff; padding: 6px 12px; color: inherit; }
+#t1 button:hover { background: #f3f4f6; }
+#t1 button:focus-visible, #t1 input:focus-visible, #t1 select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+#t1 .prob-btn.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+#t1 .primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+#t1 .primary:hover { background: #1d4ed8; }
+#t1 details summary { cursor: pointer; font-weight: 600; }
+#t1 .quote { font-weight: 700; unicode-bidi: isolate; }
+#t1 .f { unicode-bidi: isolate; direction: ltr; font-family: Consolas, "Courier New", monospace; font-size: .95em; white-space: nowrap; }
+#t1 .hidden { display: none !important; }
+#t1 .note { color: #374151; }
+#t1 .problem-text { font-size: 1.05rem; line-height: 2; margin-top: 8px; }
+#t1 .src { border-radius: 4px; transition: background .3s; }
+#t1 .src.on { background: #fde68a; box-shadow: 0 0 0 3px #fde68a; }
+#t1 .progress { display: flex; gap: 5px; margin-bottom: 10px; }
+#t1 .progress span { flex: 1; height: 8px; border-radius: 4px; background: #e5e7eb; }
+#t1 .progress span.done { background: #16a34a; }
+#t1 .progress span.cur { background: #93c5fd; }
+#t1 .done-list { margin: 0 0 10px; padding: 0; list-style: none; }
+#t1 .done-list li { padding: 3px 0; color: #166534; }
+#t1 .done-list li::before { content: "✓ "; font-weight: 700; }
+#t1 .shown { color: #6b7280; font-size: .85rem; }
+#t1 .hint { color: #4b5563; margin: 0 0 10px; }
+#t1 .opts { display: grid; gap: 6px; margin-bottom: 12px; }
+#t1 .opts label { display: flex; gap: 8px; align-items: center; padding: 8px 10px;
+    border: 1px solid #e5e7eb; border-radius: 8px; cursor: pointer; }
+#t1 .opts label:hover { background: #f9fafb; }
+#t1 .opts input { width: 18px; height: 18px; flex: none; }
+#t1 select { font: inherit; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
+#t1 table.form { border-collapse: collapse; margin-bottom: 12px; }
+#t1 table.form td { padding: 5px 8px; vertical-align: middle; }
+#t1 table.pay { direction: ltr; }
+#t1 table.pay input { width: 90px; font: inherit; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px;
+    text-align: center; direction: ltr; }
+#t1 input.ok, #t1 select.ok { border-color: #16a34a; background: #f0fdf4; }
+#t1 input.bad, #t1 select.bad { border-color: #dc2626; background: #fef2f2; }
+#t1 .tag { display: inline-block; padding: 0 8px; border-radius: 6px; font-weight: 600; }
+#t1 .tag-alt { background: #dbeafe; }
+#t1 .tag-state { background: #ffedd5; }
+#t1 .legend-box { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
+#t1 .legend-box div { margin: 2px 0; }
+#t1 .msg { padding: 8px 12px; border-radius: 8px; margin: 10px 0; }
+#t1 .msg.good { background: #f0fdf4; border-right: 4px solid #16a34a; }
+#t1 .msg.bad { background: #fef2f2; border-right: 4px solid #ef4444; }
+#t1 .msg ul { margin: 4px 0 0; padding-right: 20px; }
+#t1 .placeholder { color: #6b7280; text-align: center; padding: 30px 10px; }
+#t1 .tree-wrap { overflow-x: auto; direction: ltr; }
+#t1 svg { width: 100%; min-width: 680px; height: auto; display: block; direction: ltr; }
+#t1 .col-h { font-size: 12px; fill: #6b7280; text-anchor: middle; font-weight: 600; }
+#t1 .branch { fill: none; stroke: #64748b; stroke-width: 2; }
+#t1 .branch.info { stroke: #7c3aed; }
+#t1 .blabel { font-size: 12px; text-anchor: middle; fill: #1f2937; font-weight: 600; }
+#t1 .plabel { font-size: 11px; text-anchor: middle; fill: #1d4ed8; font-weight: 600; }
+#t1 .plabel.unknown { fill: #b45309; }
+#t1 .dnode { fill: #ede4fb; stroke: #7c3aed; stroke-width: 2.5; }
+#t1 .cnode { fill: #ffedd5; stroke: #ea580c; stroke-width: 2.5; }
+#t1 .nnum { font-size: 12px; font-weight: 700; text-anchor: middle; fill: #1f2937; pointer-events: none; }
+#t1 .val { font-size: 14px; font-weight: 700; text-anchor: start; fill: #166534; }
+#t1 .grow { animation: grow .6s ease both; }
+@keyframes grow { from { opacity: 0; } to { opacity: 1; } }
+#t1 .tree-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .9rem; color: #4b5563; margin-top: 6px; }
+#t1 .tree-legend i { display: inline-block; width: 14px; height: 14px; vertical-align: middle; margin-left: 4px; }
+#t1 .lg-d { background: #ede4fb; border: 2px solid #7c3aed; }
+#t1 .lg-c { background: #ffedd5; border: 2px solid #ea580c; border-radius: 50%; }
+#t1 table.sum { border-collapse: collapse; width: 100%; margin: 8px 0; }
+#t1 table.sum th, #t1 table.sum td { border: 1px solid #e5e7eb; padding: 8px 10px; vertical-align: top; text-align: right; }
+#t1 table.sum th { background: #f8fafc; }
+#t1 table.sum ul { margin: 0; padding-right: 18px; }
+#t1 .star { color: #b45309; font-weight: 700; }
+
+/* ===== שלב 2 ===== */
+#t2 * { box-sizing: border-box; }
+#t2 body { margin: 0; padding: 16px;
+    font-family: "Segoe UI", Arial, "Heebo", sans-serif;
+    background: #f6f7fb; color: #1f2937; line-height: 1.6; }
+#t2 .app { max-width: 920px; margin: 0 auto; }
+#t2 h1 { font-size: 1.5rem; margin: 0 0 4px; }
+#t2 h2 { font-size: 1.1rem; margin: 0 0 8px; }
+#t2 h3 { font-size: 1rem; margin: 0 0 6px; }
+#t2 .sub { margin: 0 0 16px; color: #4b5563; }
+#t2 .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 16px; margin-bottom: 14px; }
+#t2 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#t2 .label { font-weight: 600; margin-left: 6px; }
+#t2 button { font: inherit; cursor: pointer; border-radius: 8px;
+    border: 1px solid #d1d5db; background: #fff; padding: 6px 12px; color: inherit; }
+#t2 button:hover { background: #f3f4f6; }
+#t2 button:focus-visible, #t2 input:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+#t2 .prob-btn.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+#t2 .primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+#t2 .primary:hover { background: #1d4ed8; }
+#t2 details summary { cursor: pointer; font-weight: 600; }
+#t2 .f { unicode-bidi: isolate; direction: ltr; font-family: Consolas, "Courier New", monospace; font-size: .95em; white-space: nowrap; }
+#t2 .hidden { display: none !important; }
+#t2 .note { color: #374151; }
+#t2 .problem-text { font-size: 1.05rem; line-height: 2; margin-top: 8px; }
+#t2 .src { border-radius: 4px; transition: background .3s; }
+#t2 .src.on { background: #fde68a; box-shadow: 0 0 0 3px #fde68a; }
+#t2 .progress { display: flex; gap: 5px; margin-bottom: 10px; }
+#t2 .progress span { flex: 1; height: 8px; border-radius: 4px; background: #e5e7eb; }
+#t2 .progress span.done { background: #16a34a; }
+#t2 .progress span.cur { background: #93c5fd; }
+#t2 .hint-text { color: #4b5563; margin: 4px 0 10px; }
+#t2 .msg { padding: 8px 12px; border-radius: 8px; margin: 10px 0; }
+#t2 .msg.good { background: #f0fdf4; border-right: 4px solid #16a34a; }
+#t2 .msg.bad { background: #fef2f2; border-right: 4px solid #ef4444; }
+#t2 .msg.tip { background: #fffbeb; border-right: 4px solid #f59e0b; }
+#t2 .tables { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 720px) {
+#t2 .tables { grid-template-columns: 1fr; }
+}
+#t2 .twrap { overflow-x: auto; direction: ltr; }
+#t2 table.bt { border-collapse: collapse; direction: ltr; margin: 0 auto; }
+#t2 table.bt th, #t2 table.bt td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: center; }
+#t2 table.bt th { background: #f8fafc; font-weight: 600; font-size: .9rem; }
+#t2 table.bt th.state { background: #fff7ed; direction: rtl; }
+#t2 table.bt tr.total td, #t2 table.bt tr.total th { background: #f1f5f9; font-weight: 700; }
+#t2 table.bt .colname { display: block; font-size: .8rem; color: #6b7280; font-weight: 400; direction: rtl; }
+#t2 table.bt input { width: 76px; font: inherit; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 6px;
+    text-align: center; direction: ltr; background: #fff; }
+#t2 table.bt input:disabled { background: #f3f4f6; color: #9ca3af; border-color: #e5e7eb; }
+#t2 table.bt input.active { border-color: #2563eb; box-shadow: 0 0 0 2px #bfdbfe; }
+#t2 table.bt input.ok { border-color: #16a34a; background: #f0fdf4; color: #166534; font-weight: 700; }
+#t2 table.bt input.bad { border-color: #dc2626; background: #fef2f2; }
+#t2 .sumcell { color: #6b7280; font-size: .85rem; }
+#t2 .viz-wrap { overflow-x: auto; direction: ltr; }
+#t2 svg { width: 100%; height: auto; display: block; direction: ltr; }
+#t2 .ar { stroke: #fff; stroke-width: 2; transition: opacity .2s; }
+#t2 .ar.f0 { fill: #c4b5fd; }
+#t2 .ar.f1 { fill: #99f6e4; }
+#t2 .ar.base { fill: #e5e7eb; }
+#t2 .ar.dim { opacity: .25; }
+#t2 .vt { font-size: 13px; text-anchor: middle; fill: #1f2937; font-weight: 700; pointer-events: none; }
+#t2 .vs { font-size: 11px; fill: #374151; pointer-events: none; }
+#t2 .vl { font-size: 12px; text-anchor: middle; fill: #374151; font-weight: 600; }
+#t2 .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+#t2 .legend button { display: inline-flex; align-items: center; gap: 6px; }
+#t2 .legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+#t2 .bar-s0 { fill: #93c5fd; }
+#t2 .bar-s1 { fill: #fdba74; }
+#t2 .bar-s2 { fill: #86efac; }
+#t2 .bt-label { font-size: 12px; fill: #1f2937; font-weight: 600; text-anchor: end; }
+#t2 .bt-val { font-size: 12px; fill: #1f2937; font-weight: 700; text-anchor: middle; }
+#t2 .sum-list { margin: 6px 0; padding-right: 20px; }
+#t2 .sum-list li { margin: 4px 0; }
+
+/* ===== שלב 3 ===== */
+#t3 * { box-sizing: border-box; }
+#t3 body { margin: 0; padding: 16px;
+    font-family: "Segoe UI", Arial, "Heebo", sans-serif;
+    background: #f6f7fb; color: #1f2937; line-height: 1.6; }
+#t3 .app { max-width: 920px; margin: 0 auto; }
+#t3 h1 { font-size: 1.5rem; margin: 0 0 4px; }
+#t3 h2 { font-size: 1.1rem; margin: 0 0 8px; }
+#t3 h3 { font-size: 1rem; margin: 10px 0 6px; }
+#t3 .sub { margin: 0 0 16px; color: #4b5563; }
+#t3 .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 16px; margin-bottom: 14px; }
+#t3 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#t3 .label { font-weight: 600; margin-left: 6px; }
+#t3 button { font: inherit; cursor: pointer; border-radius: 8px;
+    border: 1px solid #d1d5db; background: #fff; padding: 6px 12px; color: inherit; }
+#t3 button:hover { background: #f3f4f6; }
+#t3 button:focus-visible, #t3 input:focus-visible, #t3 select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+#t3 .prob-btn.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+#t3 .primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+#t3 .primary:hover { background: #1d4ed8; }
+#t3 details summary { cursor: pointer; font-weight: 600; }
+#t3 .f { unicode-bidi: isolate; direction: ltr; font-family: Consolas, "Courier New", monospace; font-size: .95em; white-space: nowrap; }
+#t3 .note { color: #374151; }
+#t3 .problem-text { font-size: 1.05rem; line-height: 2; margin-top: 8px; }
+#t3 .progress { display: flex; gap: 5px; margin-bottom: 10px; }
+#t3 .progress span { flex: 1; height: 8px; border-radius: 4px; background: #e5e7eb; }
+#t3 .progress span.done { background: #16a34a; }
+#t3 .progress span.cur { background: #93c5fd; }
+#t3 .done-list { margin: 0 0 10px; padding: 0; list-style: none; }
+#t3 .done-list li { padding: 3px 0; color: #166534; }
+#t3 .done-list li::before { content: "✓ "; font-weight: 700; }
+#t3 .shown { color: #6b7280; font-size: .85rem; }
+#t3 .hint-text { color: #4b5563; margin: 4px 0 10px; }
+#t3 .msg { padding: 8px 12px; border-radius: 8px; margin: 10px 0; }
+#t3 .msg.good { background: #f0fdf4; border-right: 4px solid #16a34a; }
+#t3 .msg.bad { background: #fef2f2; border-right: 4px solid #ef4444; }
+#t3 .msg ul { margin: 4px 0 0; padding-right: 20px; }
+#t3 .msg li { margin: 3px 0; }
+#t3 .twrap { overflow-x: auto; direction: ltr; }
+#t3 table.dt { border-collapse: collapse; direction: ltr; margin: 0 auto 6px; }
+#t3 table.dt th, #t3 table.dt td { border: 1px solid #d1d5db; padding: 6px 10px; text-align: center; }
+#t3 table.dt th { background: #f8fafc; font-weight: 600; font-size: .9rem; }
+#t3 table.dt th.alt { background: #dbeafe; direction: rtl; }
+#t3 table.dt th.state { background: #ffedd5; direction: rtl; }
+#t3 table.dt th.fc { background: #ede9fe; direction: rtl; }
+#t3 table.dt td { font-weight: 600; }
+#t3 table.dt tr.prior td, #t3 table.dt tr.prior th { background: #f1f5f9; }
+#t3 table.form { border-collapse: collapse; margin-bottom: 10px; }
+#t3 table.form td { padding: 5px 8px; vertical-align: middle; }
+#t3 table.form td.lab { text-align: right; }
+#t3 table.form input { width: 100px; font: inherit; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px;
+    text-align: center; direction: ltr; }
+#t3 table.form select { font: inherit; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
+#t3 input.ok, #t3 select.ok { border-color: #16a34a !important; background: #f0fdf4 !important; color: #166534; font-weight: 700; }
+#t3 input.bad, #t3 select.bad { border-color: #dc2626 !important; background: #fef2f2 !important; }
+#t3 tr.sep td { padding-top: 12px; border-top: 1px dashed #d1d5db; font-weight: 700; color: #5b21b6; }
+#t3 .viz-wrap { overflow-x: auto; direction: ltr; }
+#t3 svg { width: 100%; min-width: 560px; height: auto; display: block; direction: ltr; }
+#t3 .b-base { fill: #cbd5e1; }
+#t3 .b-si { fill: #a78bfa; }
+#t3 .b-pi { fill: #34d399; }
+#t3 .b-lab { font-size: 13px; fill: #1f2937; font-weight: 600; text-anchor: end; }
+#t3 .b-val { font-size: 13px; fill: #1f2937; font-weight: 700; }
+#t3 .b-ext { font-size: 12px; fill: #1f2937; font-weight: 700; text-anchor: middle; }
+#t3 .emv-line { stroke: #475569; stroke-width: 1.5; stroke-dasharray: 4 3; }
+#t3 .cost-line { stroke: #dc2626; stroke-width: 3; }
+#t3 .cost-lab { font-size: 12px; fill: #dc2626; font-weight: 700; text-anchor: middle; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>קבלת החלטות עם מידע</h1>
+  <p class="sub">שלושה שלבים לכל בעיה: בונים את עץ ההחלטה עם אפשרות לקנות מידע, מחשבים את ההסתברויות בעזרת נוסחת בייס, ובסוף מחשבים את שווי המידע ומחליטים אם כדאי לקנות אותו.</p>
+
+  <div class="card">
+    <div class="row" id="nav-problems"><span class="label">בעיה:</span></div>
+  </div>
+
+  <div class="tabs" id="nav-tabs">
+    <button class="tab" data-stage="1"><span class="num">1</span>עץ החלטה עם מידע<span class="ok"></span></button>
+    <button class="tab" data-stage="2"><span class="num">2</span>טבלת בייס<span class="ok"></span></button>
+    <button class="tab" data-stage="3"><span class="num">3</span>שווי המידע<span class="ok"></span></button>
+  </div>
+  <p id="overall"></p>
+
+<section id="t1" class="stage">
+  <h2 class="stage-h">עץ החלטה עם מידע</h2>
+  <p class="sub">בבעיות האלה אפשר לקנות מידע (סקר, תחזית או דוח) לפני שמחליטים. ענו על השאלות לפי הסדר, והעץ ייבנה שלב אחר שלב. בסוף תראו אילו הסתברויות ידועות ואילו צריך לחשב בעזרת נוסחת בייס.</p>
+
+  <div class="card">
+    <details open>
+      <summary>טקסט הבעיה</summary>
+      <div class="problem-text" id="text"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="progress" id="progress"></div>
+    <ul class="done-list" id="doneList"></ul>
+    <div id="stepBox"></div>
+  </div>
+
+  <div class="card">
+    <h2>עץ ההחלטה</h2>
+    <div class="tree-wrap" id="treeWrap"></div>
+    <div class="tree-legend">
+      <span><i class="lg-d"></i>צומת החלטה (בשליטתך)</span>
+      <span><i class="lg-c"></i>צומת מקרה (לא בשליטתך)</span>
+      <span>בקצה כל ענף: התגמול (הוא אינו צומת)</span>
+      <span style="color:#7c3aed">ענפים סגולים: הענף שבו קונים מידע</span>
+    </div>
+  </div>
+
+</section>
+
+<section id="t2" class="stage" hidden>
+  <h2 class="stage-h">טבלת בייס מודרכת</h2>
+  <p class="sub">כאן מחשבים את ההסתברויות שצריך לרשום על עץ ההחלטה כשקונים מידע. ממלאים את הטבלאות עמודה אחר עמודה, וכל תא נבדק מיד: מקישים Enter או עוברים לתא הבא.</p>
+
+  <div class="card">
+    <details open>
+      <summary>טקסט הבעיה</summary>
+      <div class="problem-text" id="text"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <div class="progress" id="progress"></div>
+    <div id="stepBox"></div>
+    <div id="hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>נתונים מהטקסט</h2>
+    <div class="twrap"><table class="bt" id="tA"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>טבלאות בייס – טבלה לכל תוצאה של המידע</h2>
+    <div class="tables" id="tB"></div>
+  </div>
+
+  <div class="card">
+    <h2>איך המידע מזיז את ההסתברויות</h2>
+    <p class="note" style="margin-top:0">רוחב כל עמודה הוא ההסתברות המוקדמת של מצב הטבע. הצבעים בתוך העמודה הם התוצאות של המידע, והשטח של כל מלבן הוא ההסתברות המשותפת. לחצו על תוצאה במקרא כדי לראות רק את המלבנים שלה: החלק של כל מצב מתוך השטח הצבוע הוא ההסתברות המעודכנת.</p>
+    <div class="viz-wrap" id="viz"></div>
+    <div class="legend" id="legend"></div>
+    <div class="viz-wrap" id="bars"></div>
+  </div>
+
+</section>
+
+<section id="t3" class="stage" hidden>
+  <h2 class="stage-h">שווי מידע מושלם וחלקי</h2>
+  <p class="sub">מחשבים, שלב אחר שלב, כמה שווה המידע: התוחלת בלי מידע, עם מידע מושלם ועם המידע שאפשר לקנות. בסוף מחליטים אם כדאי לשלם עליו.</p>
+
+  <div class="card">
+    <details>
+      <summary>טקסט הבעיה</summary>
+      <div class="problem-text" id="text"></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>הנתונים</h2>
+    <p class="note" style="margin-top:0" id="unitNote"></p>
+    <h3>מטריצת התגמולים וההסתברויות המוקדמות</h3>
+    <div class="twrap"><table class="dt" id="tPay"></table></div>
+    <h3>ההסתברויות המעודכנות (מטבלת בייס)</h3>
+    <div class="twrap"><table class="dt" id="tPost"></table></div>
+  </div>
+
+  <div class="card">
+    <div class="progress" id="progress"></div>
+    <ul class="done-list" id="doneList"></ul>
+    <div id="stepBox"></div>
+  </div>
+
+  <div class="card" id="vizCard" style="display:none">
+    <h2>השוואה: כמה שווה המידע?</h2>
+    <div class="viz-wrap" id="viz"></div>
+    <p class="note" id="vizNote"></p>
+  </div>
+
+</section>
+</div>
+
+<script>
+/* =====================================================================
+   כל שלב הוא כלי עצמאי. כל כלי רואה רק את האזור שלו בעמוד
+   (scopedDoc), ולכן הקוד של שלושת הכלים לא מתנגש.
+   כדי לשנות בעיה, יש לשנות אותה ב־PROBLEMS של כל שלושת השלבים.
+   ===================================================================== */
+function scopedDoc(id) {
+  const root = document.getElementById(id);
+  return {
+    getElementById: x => root.querySelector('[id="' + String(x).replace(/"/g, '\\"') + '"]'),
+    querySelector: s => root.querySelector(s),
+    querySelectorAll: s => root.querySelectorAll(s),
+    createElement: t => document.createElement(t)
+  };
+}
+
+/* ===== SCORM 1.2 – דיווח התקדמות ל־Moodle (מחוץ ל־Moodle פשוט לא עושה כלום) ===== */
+const SCORM = (() => {
+  let api = null, finished = false;
+  const startTime = Date.now();
+  function find(win) {
+    for (let n = 0; win && n < 12; n++) {
+      try { if (win.API) return win.API; } catch (e) { return null; }
+      if (win.parent === win) break;
+      win = win.parent;
+    }
+    return null;
+  }
+  const get = k => { try { return api ? String(api.LMSGetValue(k)) : ""; } catch (e) { return ""; } };
+  const set = (k, v) => { try { if (api) api.LMSSetValue(k, String(v)); } catch (e) {} };
+  const commit = () => { try { if (api) api.LMSCommit(""); } catch (e) {} };
+  function init() {
+    api = find(window);
+    if (!api && window.opener) { try { api = find(window.opener); } catch (e) {} }
+    if (!api) return "";
+    try { if (String(api.LMSInitialize("")) !== "true") { api = null; return ""; } } catch (e) { api = null; return ""; }
+    const st = get("cmi.core.lesson_status");
+    if (!st || st === "not attempted") set("cmi.core.lesson_status", "incomplete");
+    set("cmi.core.score.min", 0);
+    set("cmi.core.score.max", 100);
+    commit();
+    return get("cmi.suspend_data");
+  }
+  function report(doneKeys, total) {
+    if (!api) return;
+    const n = doneKeys.length;
+    set("cmi.suspend_data", JSON.stringify(doneKeys));
+    set("cmi.core.score.raw", Math.round(n / total * 100));
+    set("cmi.core.lesson_status", n >= total ? "completed" : "incomplete");
+    set("cmi.core.exit", n >= total ? "" : "suspend");
+    commit();
+  }
+  function sessionTime() {
+    let s = Math.round((Date.now() - startTime) / 1000);
+    const h = Math.floor(s / 3600); s -= h * 3600;
+    const m = Math.floor(s / 60); s -= m * 60;
+    const p = x => String(x).padStart(2, "0");
+    return String(h).padStart(4, "0") + ":" + p(m) + ":" + p(s);
+  }
+  function finish() {
+    if (!api || finished) return;
+    finished = true;
+    set("cmi.core.session_time", sessionTime());
+    commit();
+    try { api.LMSFinish(""); } catch (e) {}
+  }
+  return { init, report, finish };
+})();
+
+/* ===== ניווט ===== */
+const PROBLEM_TITLES = ["מרכז הפצה חדש", "הזמנת מלאי לחורף", "חוזה הובלה שנתי", "מחסן קירור (3 חלופות)", "מערכת מיון חבילות (3 חלופות)"];
+let current = 0, stage = 1;
+const doneMap = {};
+const TOTAL = () => PROBLEM_TITLES.length * 3;
+
+function selectProblem(i) {
+  current = i;
+  document.querySelectorAll(".prob-btn").forEach((b, j) => b.classList.toggle("active", j === i));
+  T1.loadProblem(i); T2.loadProblem(i); T3.loadProblem(i);
+  updateTabs();
+}
+function showStage(s) {
+  stage = s;
+  [1, 2, 3].forEach(n => { document.getElementById("t" + n).hidden = n !== s; });
+  updateTabs();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function updateTabs() {
+  document.querySelectorAll(".tab").forEach(t => {
+    const s = +t.dataset.stage;
+    t.classList.toggle("active", s === stage);
+    t.querySelector(".ok").textContent = doneMap[current + "-" + s] ? " ✓" : "";
+  });
+  const n = Object.keys(doneMap).length, total = TOTAL();
+  document.getElementById("overall").textContent = "ההתקדמות שלכם: " + n + " מתוך " + total + " שלבים" +
+    (n >= total ? " – כל הכבוד, השלמתם את כל התרגול!" : "") +
+    ". שלב שהושלם בעזרת \"הצגת תשובה\" לא נספר.";
+}
+/* נקרא מכל כלי כשהשלב שלו הושלם. counted = בלי שימוש ב"הצגת תשובה". */
+window.__stageDone = (s, counted) => {
+  const k = current + "-" + s;
+  if (counted && !doneMap[k]) {
+    doneMap[k] = true;
+    SCORM.report(Object.keys(doneMap), TOTAL());
+  }
+  updateTabs();
+};
+/* כפתור "השלב הבא" בסוף כל כלי */
+window.__goNext = (s, idx) => {
+  if (s < 3) showStage(s + 1);
+  else if (idx + 1 < PROBLEM_TITLES.length) { selectProblem(idx + 1); showStage(1); }
+};
+
+/* ==================== שלב 1 ==================== */
+const T1 = (function (document) {
+/* =====================================================================
+   הבעיות
+   ---------------------------------------------------------------------
+   firstQ        : התשובה הנכונה לשאלה "מהי ההחלטה הראשונה?".
+   whatPredicts  : ניסוח של "מה המידע יצפה" (תשובה שגויה בשאלה 1).
+   buyLabel / noLabel : שמות שני הענפים שיוצאים מהשורש.
+   alts          : חלופות [מזהה, שם].
+   states        : מצבי טבע [מזהה, שם, שם קצר לנוסחאות].
+   forecasts     : תוצאות המידע [מזהה, שם, שם קצר לעץ ולנוסחאות].
+   prior         : הסתברויות מוקדמות לפי מזהה מצב.
+   rel           : אמינות המידע P(תוצאה | מצב).
+                   given: true = מופיע בטקסט, false = משלים שצריך לחשב (1 פחות).
+   pay           : "חלופה|מצב" → [ערך, המשפט בטקסט שממנו נלקח (מילה במילה)].
+   ...Distract   : מסיחים [שם, הסבר].
+   ===================================================================== */
+const PROBLEMS = [
+  {
+    title: "מרכז הפצה חדש",
+    unit: "רווח באלפי ₪",
+    cost: 20,
+    text: 'חברת "לוגיסט־דרום" מפעילה 3 מרכזי הפצה ברחבי הארץ. ההנהלה צריכה להחליט אם לפתוח מרכז הפצה חדש בבאר שבע או להמשיך לעבוד עם המרכז הקיים באשדוד. הרווח תלוי בביקוש באזור הדרום בשנה הקרובה, שיכול להיות גבוה או נמוך. לפי הערכת ההנהלה, ההסתברות לביקוש גבוה היא 0.4. אם החברה תפתח מרכז חדש, היא תרוויח 500 אלף ₪ בביקוש גבוה, אבל תפסיד 200 אלף ₪ בביקוש נמוך. אם תמשיך עם המרכז הקיים, היא תרוויח 150 אלף ₪ בביקוש גבוה ו־100 אלף ₪ בביקוש נמוך. לפני ההחלטה אפשר להזמין סקר שוק מחברת ייעוץ בעלות של 20 אלף ₪. הסקר יצפה ביקוש גבוה או ביקוש נמוך. מניסיון העבר, כשהביקוש היה גבוה, הסקר צפה ביקוש גבוה ב־80% מהמקרים, וכשהביקוש היה נמוך, הסקר צפה ביקוש נמוך ב־70% מהמקרים. תוצאות הסקר יתקבלו תוך שבועיים.',
+    firstQ: "האם להזמין סקר שוק לפני ההחלטה",
+    whatPredicts: "מה הסקר יצפה",
+    buyLabel: "הזמנת סקר (עלות 20)",
+    noLabel: "בלי סקר",
+    alts:   [["open", "פתיחת מרכז חדש"], ["keep", "המשך עם המרכז הקיים"]],
+    states: [["high", "ביקוש גבוה", "גבוה"], ["low", "ביקוש נמוך", "נמוך"]],
+    forecasts: [["fh", "הסקר צופה ביקוש גבוה", "צופה גבוה"], ["fl", "הסקר צופה ביקוש נמוך", "צופה נמוך"]],
+    prior: { high: 0.4, low: 0.6 },
+    rel: {
+      high: { fh: [0.8, true],  fl: [0.2, false] },
+      low:  { fh: [0.3, false], fl: [0.7, true] }
+    },
+    pay: {
+      "open|high": [500,  "היא תרוויח 500 אלף ₪ בביקוש גבוה"],
+      "open|low":  [-200, "אבל תפסיד 200 אלף ₪ בביקוש נמוך"],
+      "keep|high": [150,  "היא תרוויח 150 אלף ₪ בביקוש גבוה"],
+      "keep|low":  [100,  "ו־100 אלף ₪ בביקוש נמוך"]
+    },
+    altDistract: [
+      ["להזמין סקר שוק", "זו ההחלטה הראשונה – האם לקנות מידע. היא לא חלופה בהחלטה הסופית."],
+      ["ביקוש גבוה", "זה מצב טבע: הביקוש אינו בשליטת החברה."]
+    ],
+    stateDistract: [
+      ["הסקר צופה ביקוש גבוה", "זו תוצאה של הסקר, ולא מצב הטבע עצמו. הסקר יכול לטעות."],
+      ["פתיחת מרכז חדש", "זו חלופה: החברה בוחרת בה, ולכן היא בשליטתה."]
+    ],
+    fcDistract: [
+      ["ביקוש גבוה", "זה מצב הטבע עצמו, ולא תוצאת הסקר. הסקר רק צופה את הביקוש, והוא יכול לטעות."],
+      ["הסקר מדויק ב־80% מהמקרים", "זו אמינות הסקר, ולא תוצאה אפשרית שלו."]
+    ]
+  },
+  {
+    title: "הזמנת מלאי לחורף",
+    unit: "רווח באלפי ₪",
+    cost: 8,
+    text: "יבואן של צמיגים וחלקי חילוף לרכבי משא צריך להחליט כבר עכשיו על גודל ההזמנה לקראת החורף: הזמנה גדולה או הזמנה קטנה. הביקוש תלוי באופי החורף: חורף קשה או חורף מתון. לפי נתוני העבר, ההסתברות לחורף קשה היא 0.3. בהזמנה גדולה היבואן ירוויח 300 אלף ₪ בחורף קשה, אבל יפסיד 50 אלף ₪ בחורף מתון. בהזמנה קטנה הוא ירוויח 120 אלף ₪ בחורף קשה ו־80 אלף ₪ בחורף מתון. המחסן של היבואן נמצא בחיפה. היבואן יכול לרכוש תחזית עונתית משירות מטאורולוגי פרטי בעלות של 8 אלף ₪. התחזית תצפה חורף קשה או חורף מתון. כשהחורף היה קשה, התחזית צפתה חורף קשה ב־90% מהמקרים, וכשהחורף היה מתון, התחזית צפתה חורף מתון ב־80% מהמקרים.",
+    firstQ: "האם לרכוש תחזית עונתית לפני ההחלטה",
+    whatPredicts: "מה התחזית תצפה",
+    buyLabel: "רכישת תחזית (עלות 8)",
+    noLabel: "בלי תחזית",
+    alts:   [["big", "הזמנה גדולה"], ["small", "הזמנה קטנה"]],
+    states: [["hard", "חורף קשה", "קשה"], ["mild", "חורף מתון", "מתון"]],
+    forecasts: [["fh", "התחזית צופה חורף קשה", "צופה קשה"], ["fm", "התחזית צופה חורף מתון", "צופה מתון"]],
+    prior: { hard: 0.3, mild: 0.7 },
+    rel: {
+      hard: { fh: [0.9, true],  fm: [0.1, false] },
+      mild: { fh: [0.2, false], fm: [0.8, true] }
+    },
+    pay: {
+      "big|hard":   [300, "בהזמנה גדולה היבואן ירוויח 300 אלף ₪ בחורף קשה"],
+      "big|mild":   [-50, "אבל יפסיד 50 אלף ₪ בחורף מתון"],
+      "small|hard": [120, "בהזמנה קטנה הוא ירוויח 120 אלף ₪ בחורף קשה"],
+      "small|mild": [80,  "ו־80 אלף ₪ בחורף מתון"]
+    },
+    altDistract: [
+      ["לרכוש תחזית עונתית", "זו ההחלטה הראשונה – האם לקנות מידע. היא לא חלופה בהחלטה הסופית."],
+      ["חורף קשה", "זה מצב טבע: אופי החורף אינו בשליטת היבואן."]
+    ],
+    stateDistract: [
+      ["התחזית צופה חורף קשה", "זו תוצאה של התחזית, ולא מצב הטבע עצמו. התחזית יכולה לטעות."],
+      ["הזמנה גדולה", "זו חלופה: היבואן בוחר בה, ולכן היא בשליטתו."]
+    ],
+    fcDistract: [
+      ["חורף קשה", "זה מצב הטבע עצמו, ולא תוצאת התחזית. התחזית רק צופה את החורף, והיא יכולה לטעות."],
+      ["המחסן בחיפה", "זה מידע רקע שאינו קשור לתחזית."]
+    ]
+  },
+  {
+    title: "חוזה הובלה שנתי",
+    unit: "רווח באלפי ₪",
+    cost: 5,
+    text: "חברת יבוא צריכה לבחור איך לשנע את המכולות שלה בשנה הבאה: לחתום על חוזה שנתי במחיר קבוע עם חברת הובלה, או להזמין הובלות לפי הצורך במחירי השוק. התוצאה תלויה במחירי ההובלה בשוק, שעשויים לעלות או לרדת. ההנהלה מעריכה שההסתברות לעליית מחירים היא 0.5. בחוזה שנתי החברה תרוויח 200 אלף ₪ אם המחירים יעלו, ו־60 אלף ₪ אם ירדו. בהזמנה לפי הצורך היא תרוויח 40 אלף ₪ אם המחירים יעלו, ו־180 אלף ₪ אם ירדו. החברה מעסיקה 6 עובדי לוגיסטיקה. אפשר לרכוש דוח תחזית מחירים של איגוד המובילים בעלות של 5 אלף ₪. הדוח צופה עלייה או ירידה במחירים. כשהמחירים עלו בפועל, הדוח צפה עלייה ב־75% מהמקרים, וכשהמחירים ירדו, הדוח צפה ירידה ב־85% מהמקרים.",
+    firstQ: "האם לרכוש את דוח התחזית לפני ההחלטה",
+    whatPredicts: "מה הדוח יצפה",
+    buyLabel: "רכישת דוח (עלות 5)",
+    noLabel: "בלי דוח",
+    alts:   [["con", "חוזה שנתי קבוע"], ["spot", "הזמנה לפי הצורך"]],
+    states: [["up", "המחירים עולים", "עלייה"], ["down", "המחירים יורדים", "ירידה"]],
+    forecasts: [["fu", "הדוח צופה עלייה", "צופה עלייה"], ["fd", "הדוח צופה ירידה", "צופה ירידה"]],
+    prior: { up: 0.5, down: 0.5 },
+    rel: {
+      up:   { fu: [0.75, true],  fd: [0.25, false] },
+      down: { fu: [0.15, false], fd: [0.85, true] }
+    },
+    pay: {
+      "con|up":    [200, "בחוזה שנתי החברה תרוויח 200 אלף ₪ אם המחירים יעלו"],
+      "con|down":  [60,  "ו־60 אלף ₪ אם ירדו"],
+      "spot|up":   [40,  "בהזמנה לפי הצורך היא תרוויח 40 אלף ₪ אם המחירים יעלו"],
+      "spot|down": [180, "ו־180 אלף ₪ אם ירדו"]
+    },
+    altDistract: [
+      ["לרכוש דוח תחזית", "זו ההחלטה הראשונה – האם לקנות מידע. היא לא חלופה בהחלטה הסופית."],
+      ["המחירים עולים", "זה מצב טבע: מחירי השוק אינם בשליטת החברה."]
+    ],
+    stateDistract: [
+      ["הדוח צופה עלייה", "זו תוצאה של הדוח, ולא מצב הטבע עצמו. הדוח יכול לטעות."],
+      ["חוזה שנתי קבוע", "זו חלופה: החברה בוחרת בה, ולכן היא בשליטתה."]
+    ],
+    fcDistract: [
+      ["המחירים עולים", "זה מצב הטבע עצמו, ולא תוצאת הדוח. הדוח רק צופה את המחירים, והוא יכול לטעות."],
+      ["6 עובדי לוגיסטיקה", "זה מידע רקע שאינו קשור לדוח."]
+    ]
+  },
+  {
+    title: "מחסן קירור (3 חלופות)",
+    unit: "רווח באלפי ₪",
+    cost: 30,
+    text: "מפיץ מזון קפוא בצפון שוקל איך להגדיל את קיבולת הקירור שלו לשלוש השנים הקרובות. יש שלוש אפשרויות: לבנות מחסן קירור גדול, לבנות מחסן קירור קטן, או לשכור שטח קירור מחברת אחסון חיצונית. המפיץ מעסיק 40 נהגים. התוצאה תלויה בביקוש למוצרים קפואים באזור, שיכול להיות גבוה או נמוך. לפי הערכת מחלקת השיווק, ההסתברות לביקוש גבוה היא 0.35. מחסן גדול יניב רווח של 900 אלף ₪ בביקוש גבוה, אבל הפסד של 300 אלף ₪ בביקוש נמוך. מחסן קטן יניב 450 אלף ₪ בביקוש גבוה ו־100 אלף ₪ בביקוש נמוך. שכירת שטח תניב 200 אלף ₪ בביקוש גבוה ו־150 אלף ₪ בביקוש נמוך. חברת ייעוץ מציעה להכין דוח ביקוש אזורי בעלות של 30 אלף ₪. הדוח יצפה ביקוש גבוה או ביקוש נמוך. בעבר, כשהביקוש היה גבוה, הדוח צפה ביקוש גבוה ב־85% מהמקרים, וכשהביקוש היה נמוך, הדוח צפה ביקוש נמוך ב־75% מהמקרים.",
+    firstQ: "האם להזמין את דוח הביקוש לפני ההחלטה",
+    whatPredicts: "מה הדוח יצפה",
+    buyLabel: "הזמנת דוח (עלות 30)",
+    noLabel: "בלי דוח",
+    alts:   [["large", "מחסן גדול"], ["small", "מחסן קטן"], ["rent", "שכירת שטח"]],
+    states: [["high", "ביקוש גבוה", "גבוה"], ["low", "ביקוש נמוך", "נמוך"]],
+    forecasts: [["fh", "הדוח צופה ביקוש גבוה", "צופה גבוה"], ["fl", "הדוח צופה ביקוש נמוך", "צופה נמוך"]],
+    prior: { high: 0.35, low: 0.65 },
+    rel: {
+      high: { fh: [0.85, true],  fl: [0.15, false] },
+      low:  { fh: [0.25, false], fl: [0.75, true] }
+    },
+    pay: {
+      "large|high": [900,  "מחסן גדול יניב רווח של 900 אלף ₪ בביקוש גבוה"],
+      "large|low":  [-300, "אבל הפסד של 300 אלף ₪ בביקוש נמוך"],
+      "small|high": [450,  "מחסן קטן יניב 450 אלף ₪ בביקוש גבוה"],
+      "small|low":  [100,  "ו־100 אלף ₪ בביקוש נמוך"],
+      "rent|high":  [200,  "שכירת שטח תניב 200 אלף ₪ בביקוש גבוה"],
+      "rent|low":   [150,  "ו־150 אלף ₪ בביקוש נמוך"]
+    },
+    altDistract: [
+      ["להזמין דוח ביקוש", "זו ההחלטה הראשונה – האם לקנות מידע. היא לא חלופה בהחלטה הסופית."],
+      ["ביקוש נמוך", "זה מצב טבע: הביקוש אינו בשליטת המפיץ."]
+    ],
+    stateDistract: [
+      ["הדוח צופה ביקוש גבוה", "זו תוצאה של הדוח, ולא מצב הטבע עצמו. הדוח יכול לטעות."],
+      ["שכירת שטח", "זו חלופה: המפיץ בוחר בה, ולכן היא בשליטתו."]
+    ],
+    fcDistract: [
+      ["ביקוש גבוה", "זה מצב הטבע עצמו, ולא תוצאת הדוח. הדוח רק צופה את הביקוש, והוא יכול לטעות."],
+      ["40 נהגים", "זה מידע רקע שאינו קשור לדוח."]
+    ]
+  },
+  {
+    title: "מערכת מיון חבילות (3 חלופות)",
+    unit: "רווח באלפי ₪",
+    cost: 40,
+    text: "מרכז לוגיסטי של חברת סחר מקוון בוחר מערכת למיון חבילות. האפשרויות: מערכת מיון אוטומטית מלאה, מערכת אוטומטית חלקית, או המשך מיון ידני. המרכז פועל בשלוש משמרות. הכדאיות תלויה בצמיחה בהיקף ההזמנות בשנים הקרובות, שיכולה להיות גבוהה או נמוכה. לפי תחזית ההנהלה, ההסתברות לצמיחה גבוהה היא 0.6. מערכת מלאה תניב רווח של 700 אלף ₪ בצמיחה גבוהה, אבל הפסד של 250 אלף ₪ בצמיחה נמוכה. מערכת חלקית תניב 400 אלף ₪ בצמיחה גבוהה ו־50 אלף ₪ בצמיחה נמוכה. מיון ידני יניב 100 אלף ₪ בצמיחה גבוהה ו־120 אלף ₪ בצמיחה נמוכה. אפשר להזמין מחקר שוק מקדים בעלות של 40 אלף ₪. המחקר יצפה צמיחה גבוהה או צמיחה נמוכה. בעבר, כשהצמיחה הייתה גבוהה, המחקר צפה צמיחה גבוהה ב־70% מהמקרים, וכשהצמיחה הייתה נמוכה, המחקר צפה צמיחה נמוכה ב־65% מהמקרים.",
+    firstQ: "האם להזמין מחקר שוק מקדים לפני ההחלטה",
+    whatPredicts: "מה המחקר יצפה",
+    buyLabel: "הזמנת מחקר (עלות 40)",
+    noLabel: "בלי מחקר",
+    alts:   [["full", "אוטומציה מלאה"], ["part", "אוטומציה חלקית"], ["man", "מיון ידני"]],
+    states: [["high", "צמיחה גבוהה", "גבוהה"], ["low", "צמיחה נמוכה", "נמוכה"]],
+    forecasts: [["fh", "המחקר צופה צמיחה גבוהה", "צופה גבוהה"], ["fl", "המחקר צופה צמיחה נמוכה", "צופה נמוכה"]],
+    prior: { high: 0.6, low: 0.4 },
+    rel: {
+      high: { fh: [0.7, true],   fl: [0.3, false] },
+      low:  { fh: [0.35, false], fl: [0.65, true] }
+    },
+    pay: {
+      "full|high": [700,  "מערכת מלאה תניב רווח של 700 אלף ₪ בצמיחה גבוהה"],
+      "full|low":  [-250, "אבל הפסד של 250 אלף ₪ בצמיחה נמוכה"],
+      "part|high": [400,  "מערכת חלקית תניב 400 אלף ₪ בצמיחה גבוהה"],
+      "part|low":  [50,   "ו־50 אלף ₪ בצמיחה נמוכה"],
+      "man|high":  [100,  "מיון ידני יניב 100 אלף ₪ בצמיחה גבוהה"],
+      "man|low":   [120,  "ו־120 אלף ₪ בצמיחה נמוכה"]
+    },
+    altDistract: [
+      ["להזמין מחקר שוק", "זו ההחלטה הראשונה – האם לקנות מידע. היא לא חלופה בהחלטה הסופית."],
+      ["צמיחה גבוהה", "זה מצב טבע: היקף ההזמנות אינו בשליטת המרכז."]
+    ],
+    stateDistract: [
+      ["המחקר צופה צמיחה גבוהה", "זו תוצאה של המחקר, ולא מצב הטבע עצמו. המחקר יכול לטעות."],
+      ["מיון ידני", "זו חלופה: המרכז בוחר בה, ולכן היא בשליטתו."]
+    ],
+    fcDistract: [
+      ["צמיחה נמוכה", "זה מצב הטבע עצמו, ולא תוצאת המחקר. המחקר רק צופה את הצמיחה, והוא יכול לטעות."],
+      ["שלוש משמרות", "זה מידע רקע שאינו קשור למחקר."]
+    ]
+  }
+];
+
+/* ===== כלים ===== */
+const $ = id => document.getElementById(id);
+const LRM = "‎";
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function shuffle(a) {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const q = s => '<span class="quote">«' + esc(s) + "»</span>";
+const fmt = v => (v < 0 ? "−" + Math.abs(v) : String(v));
+/* נוסחת הסתברות עם סימני כיוון, כדי שהצד השמאלי של הקו | יישאר משמאל גם בעברית */
+const LRI = "⁦", RLI = "⁧", PDI = "⁩";
+const pf = (a, b) => LRI + "P(" + a + (b ? LRM + " | " + LRM + b : "") + ")" + LRM + PDI;
+const pfv = (a, b, v) => LRI + pf(a, b) + " = " + v + PDI;
+const rtl = s => RLI + s + PDI;
+const pfHtml = (a, b, v) => '<span class="f">' + esc(v !== undefined ? pfv(a, b, v) : pf(a, b)) + "</span>";
+
+/* ===== מצב ===== */
+const N_STEPS = 7;
+let P, done, shown, justDone, lastMsg, opts, orderItems, srcList, keys;
+
+const STEP_INFO = {
+  1: { title: "שאלה 1 מתוך 7: מהי ההחלטה הראשונה?", hint: "בבעיה עם מידע יש שתי החלטות. בחרו את זו שמתקבלת ראשונה.", type: "radio" },
+  2: { title: "שאלה 2 מתוך 7: מהן החלופות בהחלטה הסופית?", hint: "סמנו את כל החלופות שמקבל ההחלטה יכול לבחור בהן בסוף.", type: "checkbox" },
+  3: { title: "שאלה 3 מתוך 7: מהם מצבי הטבע?", hint: "סמנו את כל המצבים העתידיים שמשפיעים על התוצאה ואינם בשליטת מקבל ההחלטה.", type: "checkbox" },
+  5: { title: "שאלה 5 מתוך 7: מהן התוצאות האפשריות של המידע?", hint: "סמנו את כל התוצאות שהמידע שאפשר לקנות עשוי לתת.", type: "checkbox" }
+};
+const SUCCESS = {
+  1: "נכון! ההחלטה הראשונה היא שורש העץ (צומת 1). יוצאים ממנה שני ענפים: קונים מידע או לא קונים.",
+  2: "נכון! בענף שבו לא קונים מידע מגיעים ישר להחלטה הסופית, ומכל חלופה יוצא ענף.",
+  3: "נכון! אחרי כל חלופה יש צומת מקרה, ומכל צומת מקרה יוצא ענף לכל מצב טבע.",
+  4: "נכון! התגמולים נרשמים בקצות הענפים. הם אינם צמתים.",
+  5: "נכון! בענף שבו קונים מידע, קודם מתקבלת תוצאת המידע. זו צומת מקרה, כי התוצאה אינה בשליטת מקבל ההחלטה.",
+  6: "נכון! אחרי כל תוצאה של המידע מחליטים שוב על חלופה, ורק אז מתגלה מצב הטבע. לכן אחרי כל תוצאה של המידע מופיע שוב העץ הבסיסי.",
+  7: "נכון! עכשיו רואים על העץ אילו הסתברויות ידועות מהטקסט (בכחול) ואילו צריך לחשב (בכתום, עם ?)."
+};
+const ORDER = [
+  ["decide", "מחליטים אם לקנות את המידע"],
+  ["result", "מתקבלת תוצאת המידע"],
+  ["choose", "בוחרים חלופה"],
+  ["state",  "מתגלה מצב הטבע"]
+];
+const PROB_TYPES = [
+  ["prior", "הסתברות מוקדמת"],
+  ["pf",    "הסתברות לתוצאת המידע"],
+  ["post",  "הסתברות מעודכנת (בדיעבד)"],
+  ["rel",   "אמינות המידע"]
+];
+const PROB_ROWS = [
+  ["A", "ענפי מצבי הטבע בענף שבו לא קונים מידע", "prior", "בענף הזה אין מידע חדש, ולכן משתמשים בהסתברות המוקדמת P(מצב)."],
+  ["B", "ענפי התוצאות של המידע", "pf", "על ענפי התוצאות של המידע רושמים את ההסתברות שהמידע ייתן כל תוצאה, P(תוצאה)."],
+  ["C", "ענפי מצבי הטבע אחרי שהתקבלה תוצאת המידע", "post", "אחרי שיודעים מה המידע אמר, ההסתברות למצב הטבע מתעדכנת: P(מצב | תוצאה)."]
+];
+const REL_WHY = "אמינות המידע P(תוצאה | מצב) לא נרשמת על העץ. משתמשים בה בנוסחת בייס כדי לחשב את ההסתברויות שכן נרשמות על העץ.";
+
+function loadProblem(i) {
+  P = PROBLEMS[i];
+  document.querySelectorAll(".prob-btn").forEach((b, j) => b.classList.toggle("active", j === i));
+  keys = P.alts.flatMap(([a]) => P.states.map(([s]) => a + "|" + s));
+  done = []; shown = {}; justDone = 0; lastMsg = "";
+  opts = {
+    1: shuffle([
+      { t: P.firstQ, ok: true },
+      { t: "איזו חלופה לבחור", ok: false, why: "זו ההחלטה השנייה. קודם מחליטים אם לקנות מידע, ורק אחרי שמתקבלת התוצאה שלו בוחרים חלופה." },
+      { t: P.whatPredicts, ok: false, why: "תוצאת המידע אינה בשליטת מקבל ההחלטה. היא צומת מקרה, ולא החלטה." },
+      { t: "איזה מצב טבע יתרחש", ok: false, why: "מצב הטבע אינו בשליטת מקבל ההחלטה. הוא מקור לאי־ודאות, ולא החלטה." }
+    ]),
+    2: shuffle(P.alts.map(([, t]) => ({ t, ok: true })).concat(P.altDistract.map(([t, why]) => ({ t, ok: false, why })))),
+    3: shuffle(P.states.map(([, t]) => ({ t, ok: true })).concat(P.stateDistract.map(([t, why]) => ({ t, ok: false, why })))),
+    5: shuffle(P.forecasts.map(([, t]) => ({ t, ok: true })).concat(P.fcDistract.map(([t, why]) => ({ t, ok: false, why }))))
+  };
+  orderItems = shuffle(ORDER);
+  renderText();
+  update();
+}
+
+function renderText() {
+  srcList = [...new Set(Object.values(P.pay).map(v => v[1]))];
+  const found = srcList.map((s, k) => ({ k, s, at: P.text.indexOf(s) }))
+    .filter(f => f.at >= 0).sort((a, b) => a.at - b.at);
+  let html = "", pos = 0;
+  found.forEach(f => {
+    if (f.at < pos) return;
+    html += esc(P.text.slice(pos, f.at)) + '<span class="src" data-src="' + f.k + '">' + esc(f.s) + "</span>";
+    pos = f.at + f.s.length;
+  });
+  $("text").innerHTML = html + esc(P.text.slice(pos));
+}
+function highlightSources(list) {
+  document.querySelectorAll(".src.on").forEach(s => s.classList.remove("on"));
+  list.forEach(k => {
+    const el = document.querySelector('.src[data-src="' + srcList.indexOf(P.pay[k][1]) + '"]');
+    if (el) el.classList.add("on");
+  });
+}
+
+const stepNow = () => { for (let i = 1; i <= N_STEPS; i++) if (!done[i]) return i; return N_STEPS + 1; };
+const altName = k => P.alts.find(x => x[0] === k)[1];
+const stateName = k => P.states.find(x => x[0] === k)[1];
+
+/* ===== עדכון ===== */
+function update() {
+  const now = stepNow();
+  $("progress").innerHTML = Array.from({ length: N_STEPS }, (_, i) =>
+    '<span class="' + (i + 1 < now ? "done" : i + 1 === now ? "cur" : "") + '"></span>').join("");
+
+  const tag = n => shown[n] ? ' <span class="shown">(התשובה הוצגה)</span>' : "";
+  const lines = [];
+  if (done[1]) lines.push("ההחלטה הראשונה: " + esc(P.firstQ) + tag(1));
+  if (done[2]) lines.push("חלופות: " + P.alts.map(a => esc(a[1])).join(", ") + tag(2));
+  if (done[3]) lines.push("מצבי טבע: " + P.states.map(s => esc(s[1])).join(", ") + tag(3));
+  if (done[4]) lines.push("התגמולים הוזנו" + tag(4));
+  if (done[5]) lines.push("תוצאות המידע: " + P.forecasts.map(f => esc(f[1])).join(", ") + tag(5));
+  if (done[6]) lines.push("סדר האירועים: " + ORDER.map(o => o[1]).join(" ← ") + tag(6));
+  if (done[7]) lines.push("ההסתברויות על הענפים זוהו" + tag(7));
+  $("doneList").innerHTML = lines.map(l => "<li>" + l + "</li>").join("");
+
+  if (STEP_INFO[now]) renderChoice(now);
+  else if (now === 4) renderPay();
+  else if (now === 6) renderOrder();
+  else if (now === 7) renderProb();
+  else renderFinal();
+  drawTree();
+}
+
+function complete(n) {
+  done[n] = true;
+  justDone = n;
+  lastMsg = '<div class="msg good">' + SUCCESS[n] + "</div>";
+  highlightSources([]);
+  update();
+}
+function buttons() {
+  return '<div class="row"><button class="primary" id="btnCheck">בדיקה</button><button id="btnShow">הצגת תשובה</button></div><div id="fb"></div>';
+}
+function bindShow(n) { $("btnShow").onclick = () => { shown[n] = true; complete(n); }; }
+
+/* ===== שאלות בחירה ===== */
+function renderChoice(n) {
+  const info = STEP_INFO[n];
+  let h = "<h2>" + info.title + "</h2>" + lastMsg + '<p class="hint">' + info.hint + '</p><div class="opts">';
+  opts[n].forEach((o, i) => { h += '<label><input type="' + info.type + '" name="opt" value="' + i + '">' + esc(o.t) + "</label>"; });
+  $("stepBox").innerHTML = h + "</div>" + buttons();
+  $("btnCheck").onclick = () => checkChoice(n);
+  bindShow(n);
+}
+function checkChoice(n) {
+  const sel = [...document.querySelectorAll('input[name="opt"]:checked')].map(x => opts[n][+x.value]);
+  if (!sel.length) { $("fb").innerHTML = '<div class="msg bad">עוד לא בחרתם תשובה.</div>'; return; }
+  const wrong = sel.filter(o => !o.ok);
+  const missing = opts[n].filter(o => o.ok).length - sel.filter(o => o.ok).length;
+  if (!wrong.length && !missing) { complete(n); return; }
+  let h = '<div class="msg bad">עוד לא.<ul>';
+  wrong.forEach(o => { h += "<li>" + q(o.t) + ": " + esc(o.why) + "</li>"; });
+  if (missing && n > 1) h += "<li>" + (missing === 1 ? "חסר עוד פריט אחד" : "חסרים עוד " + missing + " פריטים") + ". קראו שוב את הטקסט.</li>";
+  $("fb").innerHTML = h + "</ul></div>";
+}
+
+/* ===== שאלה 4: תגמולים ===== */
+function parseNum(s) {
+  s = String(s).replace(/[−–]/g, "-").replace(/[,\s₪]/g, "");
+  if (/^\d+(\.\d+)?-$/.test(s)) s = "-" + s.slice(0, -1);
+  return s === "" ? NaN : Number(s);
+}
+function renderPay(keepVals) {
+  let h = "<h2>שאלה 4 מתוך 7: מהם התגמולים?</h2>" + lastMsg;
+  h += '<p class="hint">כתבו את התגמול לכל שילוב של חלופה ומצב טבע, לפי הטקסט (' + esc(P.unit) + "). הפסד כותבים כמספר שלילי, למשל 20-.</p>";
+  h += '<table class="form pay">';
+  keys.forEach(k => {
+    const [a, s] = k.split("|");
+    h += '<tr><td><span class="tag tag-alt">' + esc(altName(a)) + '</span></td><td>+</td><td><span class="tag tag-state">' +
+      esc(stateName(s)) + '</span></td><td><input id="in-' + k + '" inputmode="numeric" autocomplete="off"></td></tr>';
+  });
+  $("stepBox").innerHTML = h + "</table>" + buttons();
+  if (keepVals) keys.forEach(k => { $("in-" + k).value = keepVals[k] || ""; });
+  $("btnCheck").onclick = checkPay;
+  bindShow(4);
+  document.querySelectorAll("table.pay input").forEach(inp =>
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") checkPay(); }));
+}
+function checkPay() {
+  const wrong = [], empty = [], vals = {};
+  keys.forEach(k => {
+    const raw = $("in-" + k).value; vals[k] = raw;
+    const v = parseNum(raw);
+    if (isNaN(v)) empty.push(k); else if (v !== P.pay[k][0]) wrong.push(k);
+  });
+  if (!wrong.length && !empty.length) { complete(4); return; }
+  keys.forEach(k => {
+    const inp = $("in-" + k);
+    inp.classList.toggle("bad", wrong.includes(k));
+    inp.classList.toggle("ok", !wrong.includes(k) && !empty.includes(k));
+  });
+  highlightSources(wrong);
+  const name = k => q(altName(k.split("|")[0])) + " + " + q(stateName(k.split("|")[1]));
+  let h = '<div class="msg bad"><ul>';
+  wrong.forEach(k => { h += "<li>" + name(k) + ": הערך לא נכון. המשפט הרלוונטי מודגש בצהוב בטקסט הבעיה.</li>"; });
+  if (empty.length) h += "<li>עוד " + empty.length + " תאים בלי ערך.</li>";
+  $("fb").innerHTML = h + "</ul></div>";
+}
+
+/* ===== שאלה 6: סדר האירועים ===== */
+function renderOrder() {
+  let h = "<h2>שאלה 6 מתוך 7: מה סדר האירועים בענף שבו קונים מידע?</h2>" + lastMsg;
+  h += '<p class="hint">מספרו את האירועים לפי הסדר שבו הם קורים (1 = ראשון).</p><table class="form">';
+  orderItems.forEach(([id, label]) => {
+    h += '<tr><td><select id="ord-' + id + '"><option value="">–</option>' +
+      [1, 2, 3, 4].map(n => '<option value="' + n + '">' + n + "</option>").join("") + "</select></td><td>" + esc(label) + "</td></tr>";
+  });
+  $("stepBox").innerHTML = h + "</table>" + buttons();
+  $("btnCheck").onclick = checkOrder;
+  bindShow(6);
+}
+function checkOrder() {
+  let right = 0, empty = 0;
+  ORDER.forEach(([id], i) => {
+    const sel = $("ord-" + id), v = +sel.value;
+    if (!v) empty++;
+    else if (v === i + 1) right++;
+    sel.classList.remove("ok", "bad");
+  });
+  const used = ORDER.map(([id]) => $("ord-" + id).value).filter(Boolean);
+  if (empty) { $("fb").innerHTML = '<div class="msg bad">יש עוד אירועים בלי מספר.</div>'; return; }
+  if (new Set(used).size !== used.length) { $("fb").innerHTML = '<div class="msg bad">כל מספר צריך להופיע פעם אחת בלבד.</div>'; return; }
+  if (right === ORDER.length) { complete(6); return; }
+  $("fb").innerHTML = '<div class="msg bad">הסדר עוד לא נכון (' + right + " מתוך 4 במקום הנכון). רמז: בוחרים חלופה <b>לפני</b> שיודעים מה יהיה מצב הטבע, אבל <b>אחרי</b> שיודעים מה המידע אמר.</div>";
+}
+
+/* ===== שאלה 7: הסתברויות ===== */
+function renderProb() {
+  const S = P.states[0][2], F = P.forecasts[0][2];
+  let h = "<h2>שאלה 7 מתוך 7: איזו הסתברות נרשמת על כל סוג של ענף?</h2>" + lastMsg;
+  h += '<div class="legend-box"><b>סוגי ההסתברויות (דוגמאות מהבעיה):</b>' +
+    "<div>הסתברות מוקדמת: " + pfHtml(S) + "</div>" +
+    "<div>הסתברות לתוצאת המידע: " + pfHtml(F) + "</div>" +
+    "<div>הסתברות מעודכנת (בדיעבד): " + pfHtml(S, F) + "</div>" +
+    "<div>אמינות המידע: " + pfHtml(F, S) + "</div></div>";
+  h += '<p class="hint">בחרו לכל סוג ענף את ההסתברות שנרשמת עליו.</p><table class="form">';
+  PROB_ROWS.forEach(([id, label]) => {
+    h += "<tr><td>" + esc(label) + '</td><td><select id="pr-' + id + '"><option value="">בחרו…</option>' +
+      PROB_TYPES.map(([v, l]) => '<option value="' + v + '">' + esc(l) + "</option>").join("") + "</select></td></tr>";
+  });
+  $("stepBox").innerHTML = h + "</table>" + buttons();
+  $("btnCheck").onclick = checkProb;
+  bindShow(7);
+}
+function checkProb() {
+  const errs = [];
+  let empty = 0;
+  PROB_ROWS.forEach(([id, label, ok, why]) => {
+    const sel = $("pr-" + id), v = sel.value;
+    sel.classList.remove("ok", "bad");
+    if (!v) { empty++; return; }
+    if (v === ok) sel.classList.add("ok");
+    else { sel.classList.add("bad"); errs.push(q(label) + ": " + esc(v === "rel" ? REL_WHY : why)); }
+  });
+  if (!errs.length && !empty) { complete(7); return; }
+  let h = '<div class="msg bad"><ul>' + errs.map(e => "<li>" + e + "</li>").join("");
+  if (empty) h += "<li>יש עוד שורות בלי בחירה.</li>";
+  $("fb").innerHTML = h + "</ul></div>";
+}
+
+/* ===== סיכום ===== */
+function renderFinal() {
+  window.__stageDone(1, Object.keys(shown).length === 0);
+  const nA = P.alts.length, nF = P.forecasts.length;
+  const nDec = 2 + nF, nChance = nA + 1 + nF * nA;
+  const known = [], toCalc = [];
+  P.states.forEach(([s, , sh]) => known.push(pfHtml(sh, null, P.prior[s]) + (s === P.states[P.states.length - 1][0] ? ' <span class="star">*</span>' : "")));
+  P.states.forEach(([s, , sh]) => P.forecasts.forEach(([f, , fs]) => {
+    const [v, given] = P.rel[s][f];
+    known.push(pfHtml(fs, sh, v) + (given ? "" : ' <span class="star">*</span>'));
+  }));
+  P.forecasts.forEach(([, , fs]) => toCalc.push(pfHtml(fs, null, "?")));
+  P.forecasts.forEach(([, , fs]) => P.states.forEach(([, , sh]) => toCalc.push(pfHtml(sh, fs, "?"))));
+
+  let h = "<h2>העץ הושלם</h2>" + lastMsg;
+  h += '<p class="note">בעץ יש ' + nDec + " צמתי החלטה ו־" + nChance + " צמתי מקרה, ממוספרים 1–" + (nDec + nChance) +
+    ". התגמולים בענף שבו קונים מידע זהים לתגמולים בענף בלי מידע, ואת עלות המידע (" + P.cost + ") רשמנו על הענף עצמו.</p>";
+  h += '<table class="sum"><tr><th>ידוע מהטקסט</th><th>צריך לחשב בעזרת נוסחת בייס</th></tr><tr><td><ul>' +
+    known.map(x => "<li>" + x + "</li>").join("") + "<li>התגמולים ועלות המידע</li></ul></td><td><ul>" +
+    toCalc.map(x => "<li>" + x + "</li>").join("") + "</ul></td></tr></table>";
+  h += '<p class="note"><span class="star">*</span> לא כתוב במפורש בטקסט: מחשבים כמשלים ל־1. למשל, אם ההסתברות לתוצאה אחת היא 0.8, ההסתברות לתוצאה השנייה היא 0.2.</p>';
+  h += '<p class="note"><b>השלב הבא:</b> לחשב את ההסתברויות המסומנות ב־? בעזרת נוסחת בייס, ואחר כך לחשב את שווי המידע.</p>';
+  const idx = PROBLEMS.indexOf(P);
+  h += '<div class="row"><button id="btnAgain">התחלה מחדש</button>' +
+    '<button class="primary" id="btnNext">לשלב 2: טבלת בייס ←</button>' + "</div>";
+  $("stepBox").innerHTML = h;
+  $("btnAgain").onclick = () => loadProblem(idx);
+  if ($("btnNext")) $("btnNext").onclick = () => window.__goNext(1, idx);
+}
+
+/* ===== ציור העץ (משמאל לימין) ===== */
+function drawTree() {
+  const wrap = $("treeWrap");
+  if (!done[1]) { wrap.innerHTML = '<div class="placeholder">העץ ייבנה כאן תוך כדי שתענו על השאלות.</div>'; return; }
+
+  const A = P.alts, S = P.states, F = P.forecasts;
+  const nA = A.length, nS = S.length, nF = F.length;
+  const LH = 40, TOP = 46, GAP = 24;
+  const X = { d1: 34, f: 210, d2: 380, c: 570, t: 760 };
+  const nNone = nA * nS;
+  const leafY = i => TOP + i * LH + LH / 2 + (i >= nNone ? GAP : 0);
+  const mid = ys => (ys[0] + ys[ys.length - 1]) / 2;
+
+  /* מיקומים */
+  const noneC = A.map((a, i) => { const ys = S.map((s, j) => leafY(i * nS + j)); return { y: mid(ys), ys }; });
+  const noneD2 = mid(noneC.map(c => c.y));
+  const infoD2 = F.map((f, fi) => {
+    const C = A.map((a, ai) => {
+      const base = nNone + (fi * nA + ai) * nS;
+      const ys = S.map((s, j) => leafY(base + j));
+      return { y: mid(ys), ys };
+    });
+    return { y: mid(C.map(c => c.y)), C };
+  });
+  const Fy = mid(infoD2.map(d => d.y));
+  const D1y = mid([noneD2, Fy]);
+  const H = leafY(nNone + nF * nA * nS - 1) + LH / 2 + 8;
+
+  /* מספור הצמתים (החלטה ומקרה בלבד) */
+  const numNoneD2 = 2, numNoneC = i => 3 + i, numF = 3 + nA;
+  const numInfoD2 = fi => numF + 1 + fi * (1 + nA), numInfoC = (fi, ai) => numInfoD2(fi) + 1 + ai;
+
+  const g = st => (justDone === st ? " grow" : "");
+  let br = "", nodes = "";
+  const branch = (x1, y1, x2, y2, label, st, cls, prob, probKnown) => {
+    const seg = Math.min(150, (x2 - x1) * 0.72);
+    br += '<path class="branch' + (cls || "") + g(st) + '" d="M' + x1 + "," + y1 + " L" + (x2 - seg) + "," + y2 + " L" + x2 + "," + y2 + '"/>';
+    br += '<text class="blabel' + g(st) + '" x="' + (x2 - seg / 2) + '" y="' + (y2 - 6) + '">' + esc(rtl(label)) + "</text>";
+    if (prob) br += '<text class="plabel' + (probKnown ? "" : " unknown") + g(7) + '" x="' + (x2 - seg / 2) + '" y="' + (y2 + 14) + '">' + esc(prob) + "</text>";
+  };
+  const dnode = (x, y, n, st) => { nodes += '<rect class="dnode' + g(st) + '" x="' + (x - 13) + '" y="' + (y - 13) + '" width="26" height="26"/><text class="nnum' + g(st) + '" x="' + x + '" y="' + (y + 4) + '">' + n + "</text>"; };
+  const cnode = (x, y, n, st) => { nodes += '<circle class="cnode' + g(st) + '" cx="' + x + '" cy="' + y + '" r="13"/><text class="nnum' + g(st) + '" x="' + x + '" y="' + (y + 4) + '">' + n + "</text>"; };
+  const val = (y, k, st) => { nodes += '<text class="val' + g(st) + '" x="' + (X.t + 8) + '" y="' + (y + 5) + '">' + fmt(P.pay[k][0]) + "</text>"; };
+
+  /* שורש ושני הענפים */
+  dnode(X.d1, D1y, 1, 1);
+  branch(X.d1 + 13, D1y, X.d2 - 13, noneD2, P.noLabel, 1);
+  branch(X.d1 + 13, D1y, X.f - 13, Fy, P.buyLabel, 1, " info");
+
+  /* ענף בלי מידע */
+  if (done[2]) {
+    dnode(X.d2, noneD2, numNoneD2, 2);
+    A.forEach(([a, al], i) => {
+      branch(X.d2 + 13, noneD2, X.c - 13, noneC[i].y, al, 2);
+      if (done[3]) {
+        cnode(X.c, noneC[i].y, numNoneC(i), 3);
+        S.forEach(([s, , sh], j) => {
+          branch(X.c + 13, noneC[i].y, X.t, noneC[i].ys[j], S[j][1], 3, "", done[7] ? pfv(sh, null, P.prior[s]) : "", true);
+          if (done[4]) val(noneC[i].ys[j], a + "|" + s, 4);
+        });
+      }
+    });
+  }
+
+  /* ענף עם מידע */
+  if (done[5]) {
+    cnode(X.f, Fy, numF, 5);
+    F.forEach(([f, , fs], fi) => {
+      branch(X.f + 13, Fy, X.d2 - 13, infoD2[fi].y, fs, 5, " info", done[7] ? pfv(fs, null, "?") : "", false);
+      if (done[6]) {
+        dnode(X.d2, infoD2[fi].y, numInfoD2(fi), 6);
+        A.forEach(([a, al], ai) => {
+          const C = infoD2[fi].C[ai];
+          branch(X.d2 + 13, infoD2[fi].y, X.c - 13, C.y, al, 6, " info");
+          cnode(X.c, C.y, numInfoC(fi, ai), 6);
+          S.forEach(([s, sl, sh], j) => {
+            branch(X.c + 13, C.y, X.t, C.ys[j], sl, 6, " info", done[7] ? pfv(sh, fs, "?") : "", false);
+            val(C.ys[j], a + "|" + s, 6);
+          });
+        });
+      }
+    });
+  }
+
+  let s = '<svg viewBox="0 0 860 ' + H + '" role="img" aria-label="עץ החלטה עם מידע">';
+  s += '<text class="col-h" x="' + (X.d1 + 10) + '" y="18">החלטה 1</text>';
+  if (done[5]) s += '<text class="col-h" x="' + X.f + '" y="18">תוצאת המידע</text>';
+  if (done[2]) s += '<text class="col-h" x="' + X.d2 + '" y="18">החלטה 2</text>';
+  if (done[3]) s += '<text class="col-h" x="' + X.c + '" y="18">מצב טבע</text>';
+  if (done[4]) s += '<text class="col-h" x="' + (X.t + 30) + '" y="18">תגמול</text>';
+  wrap.innerHTML = s + br + nodes + "</svg>";
+}
+
+return { loadProblem };
+})(scopedDoc("t1"));
+
+/* ==================== שלב 2 ==================== */
+const T2 = (function (document) {
+/* =====================================================================
+   הבעיות (אותן בעיות כמו בכלי "עץ החלטה עם מידע")
+   priorSrc : המשפט בטקסט שבו מופיעה ההסתברות המוקדמת (מילה במילה).
+   relSrc   : לכל מצב, המשפט שבו מופיעה אמינות המידע (מילה במילה).
+   rel      : P(תוצאה | מצב). given: true = כתוב בטקסט, false = משלים ל־1.
+   הסתברות מוקדמת של המצב הראשון כתובה בטקסט, והשאר משלימים ל־1.
+   ===================================================================== */
+const PROBLEMS = [
+  {
+    title: "מרכז הפצה חדש",
+    text: 'חברת "לוגיסט־דרום" מפעילה 3 מרכזי הפצה ברחבי הארץ. ההנהלה צריכה להחליט אם לפתוח מרכז הפצה חדש בבאר שבע או להמשיך לעבוד עם המרכז הקיים באשדוד. הרווח תלוי בביקוש באזור הדרום בשנה הקרובה, שיכול להיות גבוה או נמוך. לפי הערכת ההנהלה, ההסתברות לביקוש גבוה היא 0.4. אם החברה תפתח מרכז חדש, היא תרוויח 500 אלף ₪ בביקוש גבוה, אבל תפסיד 200 אלף ₪ בביקוש נמוך. אם תמשיך עם המרכז הקיים, היא תרוויח 150 אלף ₪ בביקוש גבוה ו־100 אלף ₪ בביקוש נמוך. לפני ההחלטה אפשר להזמין סקר שוק מחברת ייעוץ בעלות של 20 אלף ₪. הסקר יצפה ביקוש גבוה או ביקוש נמוך. מניסיון העבר, כשהביקוש היה גבוה, הסקר צפה ביקוש גבוה ב־80% מהמקרים, וכשהביקוש היה נמוך, הסקר צפה ביקוש נמוך ב־70% מהמקרים. תוצאות הסקר יתקבלו תוך שבועיים.',
+    infoName: "הסקר",
+    states: [["high", "ביקוש גבוה", "גבוה"], ["low", "ביקוש נמוך", "נמוך"]],
+    forecasts: [["fh", "הסקר צופה ביקוש גבוה", "צופה גבוה"], ["fl", "הסקר צופה ביקוש נמוך", "צופה נמוך"]],
+    prior: { high: 0.4, low: 0.6 },
+    priorSrc: "ההסתברות לביקוש גבוה היא 0.4",
+    rel: {
+      high: { fh: [0.8, true],  fl: [0.2, false] },
+      low:  { fh: [0.3, false], fl: [0.7, true] }
+    },
+    relSrc: {
+      high: "כשהביקוש היה גבוה, הסקר צפה ביקוש גבוה ב־80% מהמקרים",
+      low:  "כשהביקוש היה נמוך, הסקר צפה ביקוש נמוך ב־70% מהמקרים"
+    }
+  },
+  {
+    title: "הזמנת מלאי לחורף",
+    text: "יבואן של צמיגים וחלקי חילוף לרכבי משא צריך להחליט כבר עכשיו על גודל ההזמנה לקראת החורף: הזמנה גדולה או הזמנה קטנה. הביקוש תלוי באופי החורף: חורף קשה או חורף מתון. לפי נתוני העבר, ההסתברות לחורף קשה היא 0.3. בהזמנה גדולה היבואן ירוויח 300 אלף ₪ בחורף קשה, אבל יפסיד 50 אלף ₪ בחורף מתון. בהזמנה קטנה הוא ירוויח 120 אלף ₪ בחורף קשה ו־80 אלף ₪ בחורף מתון. המחסן של היבואן נמצא בחיפה. היבואן יכול לרכוש תחזית עונתית משירות מטאורולוגי פרטי בעלות של 8 אלף ₪. התחזית תצפה חורף קשה או חורף מתון. כשהחורף היה קשה, התחזית צפתה חורף קשה ב־90% מהמקרים, וכשהחורף היה מתון, התחזית צפתה חורף מתון ב־80% מהמקרים.",
+    infoName: "התחזית",
+    states: [["hard", "חורף קשה", "קשה"], ["mild", "חורף מתון", "מתון"]],
+    forecasts: [["fh", "התחזית צופה חורף קשה", "צופה קשה"], ["fm", "התחזית צופה חורף מתון", "צופה מתון"]],
+    prior: { hard: 0.3, mild: 0.7 },
+    priorSrc: "ההסתברות לחורף קשה היא 0.3",
+    rel: {
+      hard: { fh: [0.9, true],  fm: [0.1, false] },
+      mild: { fh: [0.2, false], fm: [0.8, true] }
+    },
+    relSrc: {
+      hard: "כשהחורף היה קשה, התחזית צפתה חורף קשה ב־90% מהמקרים",
+      mild: "כשהחורף היה מתון, התחזית צפתה חורף מתון ב־80% מהמקרים"
+    }
+  },
+  {
+    title: "חוזה הובלה שנתי",
+    text: "חברת יבוא צריכה לבחור איך לשנע את המכולות שלה בשנה הבאה: לחתום על חוזה שנתי במחיר קבוע עם חברת הובלה, או להזמין הובלות לפי הצורך במחירי השוק. התוצאה תלויה במחירי ההובלה בשוק, שעשויים לעלות או לרדת. ההנהלה מעריכה שההסתברות לעליית מחירים היא 0.5. בחוזה שנתי החברה תרוויח 200 אלף ₪ אם המחירים יעלו, ו־60 אלף ₪ אם ירדו. בהזמנה לפי הצורך היא תרוויח 40 אלף ₪ אם המחירים יעלו, ו־180 אלף ₪ אם ירדו. החברה מעסיקה 6 עובדי לוגיסטיקה. אפשר לרכוש דוח תחזית מחירים של איגוד המובילים בעלות של 5 אלף ₪. הדוח צופה עלייה או ירידה במחירים. כשהמחירים עלו בפועל, הדוח צפה עלייה ב־75% מהמקרים, וכשהמחירים ירדו, הדוח צפה ירידה ב־85% מהמקרים.",
+    infoName: "הדוח",
+    states: [["up", "המחירים עולים", "עלייה"], ["down", "המחירים יורדים", "ירידה"]],
+    forecasts: [["fu", "הדוח צופה עלייה", "צופה עלייה"], ["fd", "הדוח צופה ירידה", "צופה ירידה"]],
+    prior: { up: 0.5, down: 0.5 },
+    priorSrc: "ההסתברות לעליית מחירים היא 0.5",
+    rel: {
+      up:   { fu: [0.75, true],  fd: [0.25, false] },
+      down: { fu: [0.15, false], fd: [0.85, true] }
+    },
+    relSrc: {
+      up:   "כשהמחירים עלו בפועל, הדוח צפה עלייה ב־75% מהמקרים",
+      down: "כשהמחירים ירדו, הדוח צפה ירידה ב־85% מהמקרים"
+    }
+  },
+  {
+    title: "מחסן קירור (3 חלופות)",
+    text: "מפיץ מזון קפוא בצפון שוקל איך להגדיל את קיבולת הקירור שלו לשלוש השנים הקרובות. יש שלוש אפשרויות: לבנות מחסן קירור גדול, לבנות מחסן קירור קטן, או לשכור שטח קירור מחברת אחסון חיצונית. המפיץ מעסיק 40 נהגים. התוצאה תלויה בביקוש למוצרים קפואים באזור, שיכול להיות גבוה או נמוך. לפי הערכת מחלקת השיווק, ההסתברות לביקוש גבוה היא 0.35. מחסן גדול יניב רווח של 900 אלף ₪ בביקוש גבוה, אבל הפסד של 300 אלף ₪ בביקוש נמוך. מחסן קטן יניב 450 אלף ₪ בביקוש גבוה ו־100 אלף ₪ בביקוש נמוך. שכירת שטח תניב 200 אלף ₪ בביקוש גבוה ו־150 אלף ₪ בביקוש נמוך. חברת ייעוץ מציעה להכין דוח ביקוש אזורי בעלות של 30 אלף ₪. הדוח יצפה ביקוש גבוה או ביקוש נמוך. בעבר, כשהביקוש היה גבוה, הדוח צפה ביקוש גבוה ב־85% מהמקרים, וכשהביקוש היה נמוך, הדוח צפה ביקוש נמוך ב־75% מהמקרים.",
+    infoName: "הדוח",
+    states: [["high", "ביקוש גבוה", "גבוה"], ["low", "ביקוש נמוך", "נמוך"]],
+    forecasts: [["fh", "הדוח צופה ביקוש גבוה", "צופה גבוה"], ["fl", "הדוח צופה ביקוש נמוך", "צופה נמוך"]],
+    prior: { high: 0.35, low: 0.65 },
+    priorSrc: "ההסתברות לביקוש גבוה היא 0.35",
+    rel: {
+      high: { fh: [0.85, true],  fl: [0.15, false] },
+      low:  { fh: [0.25, false], fl: [0.75, true] }
+    },
+    relSrc: {
+      high: "כשהביקוש היה גבוה, הדוח צפה ביקוש גבוה ב־85% מהמקרים",
+      low:  "כשהביקוש היה נמוך, הדוח צפה ביקוש נמוך ב־75% מהמקרים"
+    }
+  },
+  {
+    title: "מערכת מיון חבילות (3 חלופות)",
+    text: "מרכז לוגיסטי של חברת סחר מקוון בוחר מערכת למיון חבילות. האפשרויות: מערכת מיון אוטומטית מלאה, מערכת אוטומטית חלקית, או המשך מיון ידני. המרכז פועל בשלוש משמרות. הכדאיות תלויה בצמיחה בהיקף ההזמנות בשנים הקרובות, שיכולה להיות גבוהה או נמוכה. לפי תחזית ההנהלה, ההסתברות לצמיחה גבוהה היא 0.6. מערכת מלאה תניב רווח של 700 אלף ₪ בצמיחה גבוהה, אבל הפסד של 250 אלף ₪ בצמיחה נמוכה. מערכת חלקית תניב 400 אלף ₪ בצמיחה גבוהה ו־50 אלף ₪ בצמיחה נמוכה. מיון ידני יניב 100 אלף ₪ בצמיחה גבוהה ו־120 אלף ₪ בצמיחה נמוכה. אפשר להזמין מחקר שוק מקדים בעלות של 40 אלף ₪. המחקר יצפה צמיחה גבוהה או צמיחה נמוכה. בעבר, כשהצמיחה הייתה גבוהה, המחקר צפה צמיחה גבוהה ב־70% מהמקרים, וכשהצמיחה הייתה נמוכה, המחקר צפה צמיחה נמוכה ב־65% מהמקרים.",
+    infoName: "המחקר",
+    states: [["high", "צמיחה גבוהה", "גבוהה"], ["low", "צמיחה נמוכה", "נמוכה"]],
+    forecasts: [["fh", "המחקר צופה צמיחה גבוהה", "צופה גבוהה"], ["fl", "המחקר צופה צמיחה נמוכה", "צופה נמוכה"]],
+    prior: { high: 0.6, low: 0.4 },
+    priorSrc: "ההסתברות לצמיחה גבוהה היא 0.6",
+    rel: {
+      high: { fh: [0.7, true],   fl: [0.3, false] },
+      low:  { fh: [0.35, false], fl: [0.65, true] }
+    },
+    relSrc: {
+      high: "כשהצמיחה הייתה גבוהה, המחקר צפה צמיחה גבוהה ב־70% מהמקרים",
+      low:  "כשהצמיחה הייתה נמוכה, המחקר צפה צמיחה נמוכה ב־65% מהמקרים"
+    }
+  }
+];
+
+/* ===== כלים ===== */
+const $ = id => document.getElementById(id);
+const LRM = "‎", LRI = "⁦", PDI = "⁩";
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const r4 = v => +(+v).toFixed(4);
+const num = v => String(r4(v));
+/* נוסחאות: עטופות בבידוד משמאל לימין, כדי שסדר האיברים יישמר גם בתוך טקסט עברי */
+const iso = s => LRI + s + PDI;
+const fP = (a, b) => iso("P(" + a + (b ? LRM + " | " + LRM + b : "") + ")" + LRM);
+const fJ = (a, b) => iso("P(" + a + LRM + " ∩ " + LRM + b + ")" + LRM);
+const F = s => '<span class="f">' + esc(s) + "</span>";
+const ex = s => F(iso(s));
+
+/* ===== מצב ===== */
+const STEPS = [
+  { key: "prior", title: "שלב 1 מתוך 5: הסתברויות מוקדמות",
+    hint: "מלאו לכל מצב טבע את ההסתברות שלו לפני שקונים מידע. רמז: סכום ההסתברויות המוקדמות הוא 1." },
+  { key: "rel", title: "שלב 2 מתוך 5: אמינות המידע",
+    hint: "מלאו לכל מצב טבע את ההסתברות שהמידע ייתן כל תוצאה. חלק מהערכים כתובים בטקסט, ואת השאר מחשבים כמשלים ל־1 בכל שורה." },
+  { key: "joint", title: "שלב 3 מתוך 5: הסתברויות משותפות",
+    hint: "בכל טבלה חשבו: משותפת = מוקדמת × אמינות." },
+  { key: "pf", title: "שלב 4 מתוך 5: ההסתברות לכל תוצאה של המידע",
+    hint: "ההסתברות לתוצאה היא סכום ההסתברויות המשותפות בטבלה שלה. זו ההסתברות שנרשמת על ענפי התוצאות בעץ." },
+  { key: "post", title: "שלב 5 מתוך 5: הסתברויות מעודכנות (נוסחת בייס)",
+    hint: "מעודכנת = משותפת ÷ ההסתברות לתוצאה. אלה ההסתברויות שנרשמות על ענפי מצבי הטבע אחרי המידע." }
+];
+const STEP_DONE = [
+  "נכון! אלה ההסתברויות שנרשמות על ענפי מצבי הטבע בענף שבו לא קונים מידע.",
+  "נכון! שימו לב: בכל שורה הסכום הוא 1, כי המידע תמיד נותן אחת מהתוצאות.",
+  "נכון! ההסתברות המשותפת היא השטח של כל מלבן בתרשים.",
+  "נכון! סכום ההסתברויות לכל התוצאות הוא 1.",
+  "כל הכבוד! בכל טבלה סכום ההסתברויות המעודכנות הוא 1."
+];
+const TOL = { prior: 0.0001, rel: 0.0001, joint: 0.006, pf: 0.006, post: 0.006 };
+
+let P, S, FC, V, cells, step, tries, srcList, focusF = null, shown;
+
+function loadProblem(i) {
+  P = PROBLEMS[i];
+  document.querySelectorAll(".prob-btn").forEach((b, j) => b.classList.toggle("active", j === i));
+  S = P.states; FC = P.forecasts;
+  /* חישוב כל הערכים הנכונים */
+  V = { prior: {}, rel: {}, joint: {}, pf: {}, post: {} };
+  S.forEach(([s]) => { V.prior[s] = P.prior[s]; });
+  S.forEach(([s]) => FC.forEach(([f]) => { V.rel[s + "|" + f] = P.rel[s][f][0]; }));
+  FC.forEach(([f]) => {
+    let sum = 0;
+    S.forEach(([s]) => { const j = P.prior[s] * P.rel[s][f][0]; V.joint[f + "|" + s] = j; sum += j; });
+    V.pf[f] = sum;
+    S.forEach(([s]) => { V.post[f + "|" + s] = V.joint[f + "|" + s] / sum; });
+  });
+  step = 0; tries = {}; focusF = null; shown = {};
+  renderText();
+  buildTables();
+  update(-1);
+}
+
+function renderText() {
+  srcList = [P.priorSrc].concat(S.map(([s]) => P.relSrc[s]).filter(Boolean));
+  const found = srcList.map((s, k) => ({ k, s, at: P.text.indexOf(s) }))
+    .filter(f => f.at >= 0).sort((a, b) => a.at - b.at);
+  let html = "", pos = 0;
+  found.forEach(f => {
+    if (f.at < pos) return;
+    html += esc(P.text.slice(pos, f.at)) + '<span class="src" data-src="' + f.k + '">' + esc(f.s) + "</span>";
+    pos = f.at + f.s.length;
+  });
+  $("text").innerHTML = html + esc(P.text.slice(pos));
+}
+function highlight(src) {
+  document.querySelectorAll(".src.on").forEach(s => s.classList.remove("on"));
+  if (!src) return;
+  const el = document.querySelector('.src[data-src="' + srcList.indexOf(src) + '"]');
+  if (el) el.classList.add("on");
+}
+
+/* ===== בניית הטבלאות ===== */
+const inp = (kind, key) => '<input data-kind="' + kind + '" data-key="' + key + '" inputmode="decimal" autocomplete="off" disabled>';
+
+function buildTables() {
+  /* טבלה א: מוקדמת ואמינות */
+  let h = "<tr><th>מצב טבע</th><th>" + F(fP("מצב")) + '<span class="colname">מוקדמת</span></th>';
+  FC.forEach(([, , fs]) => { h += "<th>" + F(fP(fs, "מצב")) + '<span class="colname">אמינות</span></th>'; });
+  h += '<th><span class="colname">סכום שורה</span></th></tr>';
+  S.forEach(([s, sl]) => {
+    h += '<tr><th class="state">' + esc(sl) + "</th><td>" + inp("prior", s) + "</td>";
+    FC.forEach(([f]) => { h += "<td>" + inp("rel", s + "|" + f) + "</td>"; });
+    h += '<td class="sumcell" data-rowsum="' + s + '"></td></tr>';
+  });
+  h += '<tr class="total"><th>סה"כ</th><td class="sumcell" id="priorSum"></td>' + FC.map(() => "<td></td>").join("") + "<td></td></tr>";
+  $("tA").innerHTML = h;
+
+  /* טבלאות ב: אחת לכל תוצאה */
+  let b = "";
+  FC.forEach(([f, fl, fs]) => {
+    b += "<div><h3>כש" + esc(P.infoName) + " " + esc(fs) + '</h3><div class="twrap"><table class="bt">';
+    b += "<tr><th>מצב טבע</th><th>" + F(fJ("מצב", fs)) + '<span class="colname">משותפת</span></th><th>' + F(fP("מצב", fs)) + '<span class="colname">מעודכנת</span></th></tr>';
+    S.forEach(([s, sl]) => {
+      b += '<tr><th class="state">' + esc(sl) + "</th><td>" + inp("joint", f + "|" + s) + "</td><td>" + inp("post", f + "|" + s) + "</td></tr>";
+    });
+    b += '<tr class="total"><th>' + F(fP(fs)) + "</th><td>" + inp("pf", f) + '</td><td class="sumcell" data-postsum="' + f + '"></td></tr>';
+    b += "</table></div></div>";
+  });
+  $("tB").innerHTML = b;
+
+  document.querySelectorAll("table.bt input").forEach(el => {
+    el.addEventListener("change", () => checkCell(el));
+    el.addEventListener("keydown", e => { if (e.key === "Enter") { checkCell(el); focusNext(el); } });
+  });
+}
+
+const allInputs = kind => [...document.querySelectorAll('table.bt input[data-kind="' + kind + '"]')];
+
+function focusNext(el) {
+  const list = allInputs(el.dataset.kind).filter(x => !x.disabled);
+  const next = list.find(x => !x.classList.contains("ok"));
+  if (next) next.focus();
+}
+
+function parseVal(s) {
+  s = String(s).trim().replace(/,/g, ".").replace(/\s/g, "");
+  if (!s) return NaN;
+  if (/%$/.test(s)) return Number(s.slice(0, -1)) / 100;
+  const m = s.match(/^(-?[\d.]+)\/([\d.]+)$/);
+  if (m) return Number(m[1]) / Number(m[2]);
+  return Number(s);
+}
+
+/* ===== בדיקת תא ===== */
+function checkCell(el) {
+  if (el.disabled || el.classList.contains("ok")) return;
+  const kind = el.dataset.kind, key = el.dataset.key;
+  const v = parseVal(el.value);
+  if (isNaN(v)) { el.classList.remove("bad"); return; }
+  const right = V[kind][key];
+  if (Math.abs(v - right) <= TOL[kind] + 1e-9) {
+    el.classList.remove("bad"); el.classList.add("ok");
+    el.value = num(kind === "post" || kind === "joint" || kind === "pf" ? v : right);
+    el.readOnly = true;
+    $("hint").innerHTML = "";
+    highlight(null);
+    afterCellOk();
+  } else {
+    el.classList.add("bad");
+    tries[kind + key] = (tries[kind + key] || 0) + 1;
+    showHint(kind, key, tries[kind + key]);
+  }
+}
+
+function sName(s) { return S.find(x => x[0] === s)[2]; }
+function fName(f) { return FC.find(x => x[0] === f)[2]; }
+
+function showHint(kind, key, n) {
+  let h = "";
+  const s0 = S[0][0];
+  if (kind === "prior") {
+    if (key === s0) { h = "ההסתברות המוקדמת כתובה בטקסט (מודגשת בצהוב)."; highlight(P.priorSrc); }
+    else {
+      h = "ההסתברות הזו לא כתובה בטקסט במפורש. סכום ההסתברויות המוקדמות של כל מצבי הטבע הוא 1.";
+      if (n > 1) h += " כלומר: " + ex("1 − " + num(P.prior[s0]));
+    }
+  } else if (kind === "rel") {
+    const [s, f] = key.split("|");
+    const label = F(fP(fName(f), sName(s)));
+    if (P.rel[s][f][1]) { h = label + " כתובה בטקסט (מודגשת בצהוב). שימו לב: אחוזים כותבים כשבר עשרוני, למשל 80% = 0.8."; highlight(P.relSrc[s]); }
+    else {
+      const other = FC.find(([g]) => g !== f)[0];
+      h = label + " לא כתובה בטקסט. בכל שורה סכום ההסתברויות הוא 1, כי המידע תמיד נותן אחת מהתוצאות.";
+      if (n > 1) h += " כלומר: " + ex("1 − " + num(P.rel[s][other][0]));
+      highlight(P.relSrc[s]);
+    }
+  } else if (kind === "joint") {
+    const [f, s] = key.split("|");
+    h = F(fJ(sName(s), fName(f))) + " = " + F(fP(sName(s))) + " × " + F(fP(fName(f), sName(s)));
+    if (n > 1) h += " = " + ex(num(V.prior[s]) + " × " + num(V.rel[s + "|" + f]));
+  } else if (kind === "pf") {
+    h = F(fP(fName(key))) + " = סכום ההסתברויות המשותפות בטבלה הזו.";
+    if (n > 1) h += " כלומר: " + ex(S.map(([s]) => num(V.joint[key + "|" + s])).join(" + "));
+  } else if (kind === "post") {
+    const [f, s] = key.split("|");
+    h = F(fP(sName(s), fName(f))) + " = " + F(fJ(sName(s), fName(f))) + " ÷ " + F(fP(fName(f)));
+    if (n > 1) h += " = " + ex(num(V.joint[key]) + " ÷ " + num(V.pf[f]));
+  }
+  $("hint").innerHTML = '<div class="msg bad"><b>לא מדויק.</b> ' + h + (n > 1 ? "" : ' <span style="color:#6b7280">(בניסיון הבא תקבלו רמז עם המספרים)</span>') + "</div>";
+}
+
+function afterCellOk() {
+  updateSums();
+  const kind = STEPS[step].key;
+  if (allInputs(kind).every(x => x.classList.contains("ok"))) {
+    step++;
+    update(step - 1);
+  } else drawViz();
+}
+
+function updateSums() {
+  const val = el => el.classList.contains("ok") ? parseVal(el.value) : null;
+  S.forEach(([s]) => {
+    const vals = FC.map(([f]) => val(document.querySelector('input[data-kind="rel"][data-key="' + s + "|" + f + '"]')));
+    document.querySelector('[data-rowsum="' + s + '"]').textContent = vals.every(v => v !== null) ? "= " + num(vals.reduce((a, b) => a + b, 0)) : "";
+  });
+  const pv = S.map(([s]) => val(document.querySelector('input[data-kind="prior"][data-key="' + s + '"]')));
+  $("priorSum").textContent = pv.every(v => v !== null) ? "= " + num(pv.reduce((a, b) => a + b, 0)) : "";
+  FC.forEach(([f]) => {
+    const vals = S.map(([s]) => val(document.querySelector('input[data-kind="post"][data-key="' + f + "|" + s + '"]')));
+    document.querySelector('[data-postsum="' + f + '"]').textContent = vals.every(v => v !== null) ? "סכום = " + num(vals.reduce((a, b) => a + b, 0)) : "";
+  });
+}
+
+/* ===== שלבים ===== */
+function update(justDone) {
+  $("progress").innerHTML = STEPS.map((_, i) => '<span class="' + (i < step ? "done" : i === step ? "cur" : "") + '"></span>').join("");
+  const msg = justDone >= 0 ? '<div class="msg good">' + STEP_DONE[justDone] + "</div>" : "";
+  /* פתיחת העמודה הפעילה */
+  STEPS.forEach((st, i) => allInputs(st.key).forEach(el => {
+    el.disabled = i > step;
+    el.classList.toggle("active", i === step && !el.classList.contains("ok"));
+  }));
+  if (step < STEPS.length) {
+    const st = STEPS[step];
+    $("stepBox").innerHTML = "<h2>" + st.title + "</h2>" + msg + '<p class="hint-text">' + st.hint + "</p>" +
+      '<div class="row"><button id="btnShow">הצגת התשובות לשלב הזה</button></div>';
+    $("btnShow").onclick = () => {
+      shown[step] = true;
+      allInputs(st.key).forEach(el => { if (!el.classList.contains("ok")) { el.value = num(V[st.key][el.dataset.key]); el.classList.remove("bad"); el.classList.add("ok"); el.readOnly = true; } });
+      $("hint").innerHTML = ""; highlight(null);
+      updateSums();
+      step++; update(step - 1);
+    };
+    const first = allInputs(st.key).find(x => !x.classList.contains("ok"));
+    if (first && justDone >= 0) first.focus({ preventScroll: true });
+  } else renderFinal(msg);
+  drawViz();
+}
+
+function renderFinal(msg) {
+  window.__stageDone(2, Object.keys(shown).length === 0);
+  const s0 = S[0];
+  let h = "<h2>הטבלה הושלמה</h2>" + msg;
+  h += '<p class="note"><b>מה המידע שינה?</b></p><ul class="sum-list">';
+  FC.forEach(([f, , fs]) => {
+    const before = V.prior[s0[0]], after = V.post[f + "|" + s0[0]];
+    h += "<li>כש" + esc(P.infoName) + " " + esc(fs) + ", ההסתברות ל" + esc(s0[1]) + " " + (after > before ? "עולה" : "יורדת") +
+      " מ־" + num(before) + " ל־" + num(after) + ".</li>";
+  });
+  h += '</ul><p class="note"><b>מה רושמים על עץ ההחלטה:</b></p><ul class="sum-list">';
+  FC.forEach(([f, , fs]) => { h += "<li>על ענף התוצאה " + esc(fs) + ": " + ex(fP(fs) + " = " + num(V.pf[f])) + "</li>"; });
+  FC.forEach(([f, , fs]) => S.forEach(([s, , sh]) => {
+    h += "<li>אחרי " + esc(fs) + ", על ענף " + esc(sh) + ": " + ex(fP(sh, fs) + " = " + num(V.post[f + "|" + s])) + "</li>";
+  }));
+  h += "</ul>";
+  if (Object.keys(shown).length) h += '<p class="note" style="color:#6b7280">בחלק מהשלבים השתמשתם ב"הצגת התשובות". כדאי לנסות שוב לבד: לחצו על "התחלה מחדש".</p>';
+  h += '<p class="note"><b>השלב הבא:</b> להשתמש בהסתברויות האלה כדי לחשב את התוחלת עם מידע, ומשם את שווי המידע.</p>';
+  const idx = PROBLEMS.indexOf(P);
+  h += '<div class="row"><button id="btnAgain">התחלה מחדש</button>' +
+    '<button class="primary" id="btnNext">לשלב 3: שווי המידע ←</button>' + "</div>";
+  $("stepBox").innerHTML = h;
+  $("btnAgain").onclick = () => loadProblem(idx);
+  if ($("btnNext")) $("btnNext").onclick = () => window.__goNext(2, idx);
+}
+
+/* ===== תרשים שטח וסרגלים ===== */
+function drawViz() {
+  const W = 640, H0 = 20, X0 = 40, w = 560, h = 220;
+  const viz = $("viz");
+  if (step < 1) {
+    viz.innerHTML = '<p class="note" style="text-align:center;color:#6b7280">התרשים יופיע אחרי שתמלאו את ההסתברויות המוקדמות.</p>';
+    $("legend").innerHTML = ""; $("bars").innerHTML = "";
+    return;
+  }
+  let s = '<svg viewBox="0 0 ' + W + ' 290" role="img" aria-label="תרשים שטח של ההסתברויות">';
+  let x = X0;
+  S.forEach(([st, sl, sh]) => {
+    const cw = V.prior[st] * w;
+    if (step < 2) {
+      s += '<rect class="ar base" x="' + x + '" y="' + H0 + '" width="' + cw + '" height="' + h + '"/>';
+    } else {
+      let y = H0;
+      FC.forEach(([f], fi) => {
+        const rh = V.rel[st + "|" + f] * h;
+        const dim = focusF !== null && focusF !== f ? " dim" : "";
+        s += '<rect class="ar f' + fi + dim + '" x="' + x + '" y="' + y + '" width="' + cw + '" height="' + rh + '"/>';
+        if (rh > 16) s += '<text class="vs" x="' + (x + 5) + '" y="' + (y + 13) + '">' + num(V.rel[st + "|" + f]) + "</text>";
+        if (step >= 3 && rh > 30 && cw > 40) s += '<text class="vt" x="' + (x + cw / 2) + '" y="' + (y + rh / 2 + 5) + '">' + num(V.joint[f + "|" + st]) + "</text>";
+        y += rh;
+      });
+    }
+    s += '<text class="vl" x="' + (x + cw / 2) + '" y="' + (H0 + h + 18) + '">' + esc(iso(sl)) + "</text>";
+    s += '<text class="vl" x="' + (x + cw / 2) + '" y="' + (H0 + h + 36) + '">' + esc(iso(fP(sh) + " = " + num(V.prior[st]))) + "</text>";
+    x += cw;
+  });
+  viz.innerHTML = s + "</svg>";
+
+  /* מקרא */
+  if (step >= 2) {
+    $("legend").innerHTML = FC.map(([f, , fs], fi) =>
+      '<button data-f="' + f + '"' + (focusF === f ? ' class="primary"' : "") + '><i style="background:' + (fi ? "#99f6e4" : "#c4b5fd") + '"></i>' + esc(fs) +
+      (step >= 4 ? " – שטח כולל " + F(iso(fP(fs) + " = " + num(V.pf[f]))) : "") + "</button>").join("") +
+      (focusF ? '<button data-f="">הצג הכול</button>' : "");
+    $("legend").querySelectorAll("button").forEach(b => b.onclick = () => { focusF = b.dataset.f || null; drawViz(); });
+  } else $("legend").innerHTML = "";
+
+  /* סרגלים: לפני ואחרי המידע */
+  if (step >= 5) {
+    const rows = [["לפני המידע", S.map(([st]) => V.prior[st])]].concat(FC.map(([f, , fs]) => ["אחרי: " + fs, S.map(([st]) => V.post[f + "|" + st])]));
+    const BX = 150, BW = 460, BH = 26;
+    let b = '<svg viewBox="0 0 640 ' + (rows.length * 40 + 40) + '" role="img" aria-label="הסתברויות לפני ואחרי המידע">';
+    rows.forEach(([label, vals], ri) => {
+      const y = 10 + ri * 40;
+      b += '<text class="bt-label" x="' + (BX - 8) + '" y="' + (y + 18) + '">' + esc(iso(label)) + "</text>";
+      let x = BX;
+      vals.forEach((v, si) => {
+        const bw = v * BW;
+        b += '<rect class="bar-s' + si + '" x="' + x + '" y="' + y + '" width="' + bw + '" height="' + BH + '"/>';
+        if (bw > 34) b += '<text class="bt-val" x="' + (x + bw / 2) + '" y="' + (y + 18) + '">' + num(+v.toFixed(2)) + "</text>";
+        x += bw;
+      });
+    });
+    const ly = rows.length * 40 + 24;
+    S.forEach(([, sl], si) => {
+      b += '<rect class="bar-s' + si + '" x="' + (BX + si * 150) + '" y="' + (ly - 11) + '" width="14" height="14"/>';
+      b += '<text class="vs" x="' + (BX + si * 150 + 20) + '" y="' + ly + '">' + esc(iso(sl)) + "</text>";
+    });
+    $("bars").innerHTML = '<h3 style="margin-top:14px">ההסתברויות למצבי הטבע – לפני ואחרי המידע</h3>' + b + "</svg>";
+  } else $("bars").innerHTML = "";
+}
+
+return { loadProblem };
+})(scopedDoc("t2"));
+
+/* ==================== שלב 3 ==================== */
+const T3 = (function (document) {
+/* =====================================================================
+   הבעיות (אותן בעיות כמו בכלים "עץ החלטה עם מידע" ו"טבלת בייס")
+   pay  : "חלופה|מצב" → תגמול.
+   rel  : P(תוצאה | מצב). ההסתברויות המעודכנות מחושבות מהן בנוסחת בייס.
+   ===================================================================== */
+const PROBLEMS = [
+  {
+    title: "מרכז הפצה חדש",
+    unit: "רווח באלפי ₪",
+    cost: 20,
+    infoName: "הסקר",
+    text: 'חברת "לוגיסט־דרום" מפעילה 3 מרכזי הפצה ברחבי הארץ. ההנהלה צריכה להחליט אם לפתוח מרכז הפצה חדש בבאר שבע או להמשיך לעבוד עם המרכז הקיים באשדוד. הרווח תלוי בביקוש באזור הדרום בשנה הקרובה, שיכול להיות גבוה או נמוך. לפי הערכת ההנהלה, ההסתברות לביקוש גבוה היא 0.4. אם החברה תפתח מרכז חדש, היא תרוויח 500 אלף ₪ בביקוש גבוה, אבל תפסיד 200 אלף ₪ בביקוש נמוך. אם תמשיך עם המרכז הקיים, היא תרוויח 150 אלף ₪ בביקוש גבוה ו־100 אלף ₪ בביקוש נמוך. לפני ההחלטה אפשר להזמין סקר שוק מחברת ייעוץ בעלות של 20 אלף ₪. הסקר יצפה ביקוש גבוה או ביקוש נמוך. מניסיון העבר, כשהביקוש היה גבוה, הסקר צפה ביקוש גבוה ב־80% מהמקרים, וכשהביקוש היה נמוך, הסקר צפה ביקוש נמוך ב־70% מהמקרים. תוצאות הסקר יתקבלו תוך שבועיים.',
+    alts:   [["open", "פתיחת מרכז חדש"], ["keep", "המשך עם המרכז הקיים"]],
+    states: [["high", "ביקוש גבוה", "גבוה"], ["low", "ביקוש נמוך", "נמוך"]],
+    forecasts: [["fh", "הסקר צופה ביקוש גבוה", "צופה גבוה"], ["fl", "הסקר צופה ביקוש נמוך", "צופה נמוך"]],
+    prior: { high: 0.4, low: 0.6 },
+    rel: { high: { fh: 0.8, fl: 0.2 }, low: { fh: 0.3, fl: 0.7 } },
+    pay: { "open|high": 500, "open|low": -200, "keep|high": 150, "keep|low": 100 }
+  },
+  {
+    title: "הזמנת מלאי לחורף",
+    unit: "רווח באלפי ₪",
+    cost: 8,
+    infoName: "התחזית",
+    text: "יבואן של צמיגים וחלקי חילוף לרכבי משא צריך להחליט כבר עכשיו על גודל ההזמנה לקראת החורף: הזמנה גדולה או הזמנה קטנה. הביקוש תלוי באופי החורף: חורף קשה או חורף מתון. לפי נתוני העבר, ההסתברות לחורף קשה היא 0.3. בהזמנה גדולה היבואן ירוויח 300 אלף ₪ בחורף קשה, אבל יפסיד 50 אלף ₪ בחורף מתון. בהזמנה קטנה הוא ירוויח 120 אלף ₪ בחורף קשה ו־80 אלף ₪ בחורף מתון. המחסן של היבואן נמצא בחיפה. היבואן יכול לרכוש תחזית עונתית משירות מטאורולוגי פרטי בעלות של 8 אלף ₪. התחזית תצפה חורף קשה או חורף מתון. כשהחורף היה קשה, התחזית צפתה חורף קשה ב־90% מהמקרים, וכשהחורף היה מתון, התחזית צפתה חורף מתון ב־80% מהמקרים.",
+    alts:   [["big", "הזמנה גדולה"], ["small", "הזמנה קטנה"]],
+    states: [["hard", "חורף קשה", "קשה"], ["mild", "חורף מתון", "מתון"]],
+    forecasts: [["fh", "התחזית צופה חורף קשה", "צופה קשה"], ["fm", "התחזית צופה חורף מתון", "צופה מתון"]],
+    prior: { hard: 0.3, mild: 0.7 },
+    rel: { hard: { fh: 0.9, fm: 0.1 }, mild: { fh: 0.2, fm: 0.8 } },
+    pay: { "big|hard": 300, "big|mild": -50, "small|hard": 120, "small|mild": 80 }
+  },
+  {
+    title: "חוזה הובלה שנתי",
+    unit: "רווח באלפי ₪",
+    cost: 5,
+    infoName: "הדוח",
+    text: "חברת יבוא צריכה לבחור איך לשנע את המכולות שלה בשנה הבאה: לחתום על חוזה שנתי במחיר קבוע עם חברת הובלה, או להזמין הובלות לפי הצורך במחירי השוק. התוצאה תלויה במחירי ההובלה בשוק, שעשויים לעלות או לרדת. ההנהלה מעריכה שההסתברות לעליית מחירים היא 0.5. בחוזה שנתי החברה תרוויח 200 אלף ₪ אם המחירים יעלו, ו־60 אלף ₪ אם ירדו. בהזמנה לפי הצורך היא תרוויח 40 אלף ₪ אם המחירים יעלו, ו־180 אלף ₪ אם ירדו. החברה מעסיקה 6 עובדי לוגיסטיקה. אפשר לרכוש דוח תחזית מחירים של איגוד המובילים בעלות של 5 אלף ₪. הדוח צופה עלייה או ירידה במחירים. כשהמחירים עלו בפועל, הדוח צפה עלייה ב־75% מהמקרים, וכשהמחירים ירדו, הדוח צפה ירידה ב־85% מהמקרים.",
+    alts:   [["con", "חוזה שנתי קבוע"], ["spot", "הזמנה לפי הצורך"]],
+    states: [["up", "המחירים עולים", "עלייה"], ["down", "המחירים יורדים", "ירידה"]],
+    forecasts: [["fu", "הדוח צופה עלייה", "צופה עלייה"], ["fd", "הדוח צופה ירידה", "צופה ירידה"]],
+    prior: { up: 0.5, down: 0.5 },
+    rel: { up: { fu: 0.75, fd: 0.25 }, down: { fu: 0.15, fd: 0.85 } },
+    pay: { "con|up": 200, "con|down": 60, "spot|up": 40, "spot|down": 180 }
+  },
+  {
+    title: "מחסן קירור (3 חלופות)",
+    unit: "רווח באלפי ₪",
+    cost: 30,
+    infoName: "הדוח",
+    text: "מפיץ מזון קפוא בצפון שוקל איך להגדיל את קיבולת הקירור שלו לשלוש השנים הקרובות. יש שלוש אפשרויות: לבנות מחסן קירור גדול, לבנות מחסן קירור קטן, או לשכור שטח קירור מחברת אחסון חיצונית. המפיץ מעסיק 40 נהגים. התוצאה תלויה בביקוש למוצרים קפואים באזור, שיכול להיות גבוה או נמוך. לפי הערכת מחלקת השיווק, ההסתברות לביקוש גבוה היא 0.35. מחסן גדול יניב רווח של 900 אלף ₪ בביקוש גבוה, אבל הפסד של 300 אלף ₪ בביקוש נמוך. מחסן קטן יניב 450 אלף ₪ בביקוש גבוה ו־100 אלף ₪ בביקוש נמוך. שכירת שטח תניב 200 אלף ₪ בביקוש גבוה ו־150 אלף ₪ בביקוש נמוך. חברת ייעוץ מציעה להכין דוח ביקוש אזורי בעלות של 30 אלף ₪. הדוח יצפה ביקוש גבוה או ביקוש נמוך. בעבר, כשהביקוש היה גבוה, הדוח צפה ביקוש גבוה ב־85% מהמקרים, וכשהביקוש היה נמוך, הדוח צפה ביקוש נמוך ב־75% מהמקרים.",
+    alts:   [["large", "מחסן גדול"], ["small", "מחסן קטן"], ["rent", "שכירת שטח"]],
+    states: [["high", "ביקוש גבוה", "גבוה"], ["low", "ביקוש נמוך", "נמוך"]],
+    forecasts: [["fh", "הדוח צופה ביקוש גבוה", "צופה גבוה"], ["fl", "הדוח צופה ביקוש נמוך", "צופה נמוך"]],
+    prior: { high: 0.35, low: 0.65 },
+    rel: { high: { fh: 0.85, fl: 0.15 }, low: { fh: 0.25, fl: 0.75 } },
+    pay: { "large|high": 900, "large|low": -300, "small|high": 450, "small|low": 100, "rent|high": 200, "rent|low": 150 }
+  },
+  {
+    title: "מערכת מיון חבילות (3 חלופות)",
+    unit: "רווח באלפי ₪",
+    cost: 40,
+    infoName: "המחקר",
+    text: "מרכז לוגיסטי של חברת סחר מקוון בוחר מערכת למיון חבילות. האפשרויות: מערכת מיון אוטומטית מלאה, מערכת אוטומטית חלקית, או המשך מיון ידני. המרכז פועל בשלוש משמרות. הכדאיות תלויה בצמיחה בהיקף ההזמנות בשנים הקרובות, שיכולה להיות גבוהה או נמוכה. לפי תחזית ההנהלה, ההסתברות לצמיחה גבוהה היא 0.6. מערכת מלאה תניב רווח של 700 אלף ₪ בצמיחה גבוהה, אבל הפסד של 250 אלף ₪ בצמיחה נמוכה. מערכת חלקית תניב 400 אלף ₪ בצמיחה גבוהה ו־50 אלף ₪ בצמיחה נמוכה. מיון ידני יניב 100 אלף ₪ בצמיחה גבוהה ו־120 אלף ₪ בצמיחה נמוכה. אפשר להזמין מחקר שוק מקדים בעלות של 40 אלף ₪. המחקר יצפה צמיחה גבוהה או צמיחה נמוכה. בעבר, כשהצמיחה הייתה גבוהה, המחקר צפה צמיחה גבוהה ב־70% מהמקרים, וכשהצמיחה הייתה נמוכה, המחקר צפה צמיחה נמוכה ב־65% מהמקרים.",
+    alts:   [["full", "אוטומציה מלאה"], ["part", "אוטומציה חלקית"], ["man", "מיון ידני"]],
+    states: [["high", "צמיחה גבוהה", "גבוהה"], ["low", "צמיחה נמוכה", "נמוכה"]],
+    forecasts: [["fh", "המחקר צופה צמיחה גבוהה", "צופה גבוהה"], ["fl", "המחקר צופה צמיחה נמוכה", "צופה נמוכה"]],
+    prior: { high: 0.6, low: 0.4 },
+    rel: { high: { fh: 0.7, fl: 0.3 }, low: { fh: 0.35, fl: 0.65 } },
+    pay: { "full|high": 700, "full|low": -250, "part|high": 400, "part|low": 50, "man|high": 100, "man|low": 120 }
+  }
+];
+
+/* ===== כלים ===== */
+const $ = id => document.getElementById(id);
+const LRM = "‎", LRI = "⁦", PDI = "⁩";
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const iso = s => LRI + s + PDI;
+const r2 = v => +(+v).toFixed(2);
+const r4 = v => +(+v).toFixed(4);
+const n2 = v => (v < 0 ? "−" + Math.abs(r2(v)) : String(r2(v)));
+const n4 = v => String(r4(v));
+const par = v => (v < 0 ? "(" + n2(v) + ")" : n2(v));
+const F = s => '<span class="f">' + esc(iso(s)) + "</span>";
+const ev = (a, f) => "EV(" + a + (f ? LRM + " | " + LRM + f : "") + ")" + LRM;
+const pp = (a, b) => "P(" + a + (b ? LRM + " | " + LRM + b : "") + ")" + LRM;
+const tolFor = v => Math.max(0.6, Math.abs(v) * 0.01);
+
+/* ===== חישובים ===== */
+let P, C;
+function compute() {
+  const A = P.alts, S = P.states, FC = P.forecasts;
+  const c = { EV: {}, best: {}, joint: {}, pf: {}, post: {}, EVf: {}, bestF: {}, bestFA: {} };
+  A.forEach(([a]) => { c.EV[a] = S.reduce((t, [s]) => t + P.prior[s] * P.pay[a + "|" + s], 0); });
+  c.bestA = A.reduce((b, [a]) => (c.EV[a] > c.EV[b] ? a : b), A[0][0]);
+  c.EMV = c.EV[c.bestA];
+  S.forEach(([s]) => { c.best[s] = Math.max(...A.map(([a]) => P.pay[a + "|" + s])); });
+  c.EVwPI = S.reduce((t, [s]) => t + P.prior[s] * c.best[s], 0);
+  c.EVPI = c.EVwPI - c.EMV;
+  FC.forEach(([f]) => {
+    let sum = 0;
+    S.forEach(([s]) => { const j = P.prior[s] * P.rel[s][f]; c.joint[f + "|" + s] = j; sum += j; });
+    c.pf[f] = sum;
+    S.forEach(([s]) => { c.post[f + "|" + s] = c.joint[f + "|" + s] / sum; });
+    A.forEach(([a]) => { c.EVf[f + "|" + a] = S.reduce((t, [s]) => t + c.post[f + "|" + s] * P.pay[a + "|" + s], 0); });
+    c.bestFA[f] = A.reduce((b, [a]) => (c.EVf[f + "|" + a] > c.EVf[f + "|" + b] ? a : b), A[0][0]);
+    c.bestF[f] = c.EVf[f + "|" + c.bestFA[f]];
+  });
+  c.EVwSI = FC.reduce((t, [f]) => t + c.pf[f] * c.bestF[f], 0);
+  c.EVSI = c.EVwSI - c.EMV;
+  c.net = c.EVSI - P.cost;
+  c.buy = c.EVSI > P.cost ? "yes" : "no";
+  return c;
+}
+const altName = a => P.alts.find(x => x[0] === a)[1];
+
+/* ===== הגדרת השלבים =====
+   כל שדה: id, label, type (num/alt/buy), answer, hint1 (נוסחה), hint2 (עם מספרים) */
+function buildSteps() {
+  const A = P.alts, S = P.states, FC = P.forecasts;
+  const steps = [];
+
+  /* שלב 1 */
+  const f1 = A.map(([a, al]) => ({
+    id: "ev-" + a, label: F(ev(al)), type: "num", answer: C.EV[a],
+    hint1: "התוחלת של חלופה = סכום של (הסתברות מוקדמת × תגמול) על כל מצבי הטבע.",
+    hint2: F(S.map(([s]) => n4(P.prior[s]) + " × " + par(P.pay[a + "|" + s])).join(" + "))
+  }));
+  f1.push({ id: "emv", label: "התוחלת הטובה ביותר בלי מידע (EMV)", type: "num", answer: C.EMV,
+    hint1: "בוחרים את התוחלת הגבוהה ביותר מבין החלופות.",
+    hint2: F("max(" + A.map(([a]) => n2(C.EV[a])).join(", ") + ")") });
+  f1.push({ id: "bestA", label: "החלופה שנבחרת בלי מידע", type: "alt", answer: C.bestA,
+    hint1: "זו החלופה שהתוחלת שלה הגבוהה ביותר.", hint2: "" });
+  steps.push({ title: "שלב 1 מתוך 5: תוחלת בלי מידע",
+    hint: "חשבו את התוחלת של כל חלופה לפי ההסתברויות המוקדמות, ובחרו את הטובה ביותר.", fields: f1,
+    done: () => "בלי מידע: " + F("EMV = " + n2(C.EMV)) + " (" + esc(altName(C.bestA)) + ")",
+    success: "נכון! זו נקודת ההתחלה: כל מידע צריך לשפר את התוחלת הזו כדי שיהיה לו שווי." });
+
+  /* שלב 2 */
+  const f2 = S.map(([s, sl]) => ({
+    id: "best-" + s, label: "התגמול הטוב ביותר אם ידוע מראש: " + esc(sl), type: "num", answer: C.best[s],
+    hint1: "עם מידע מושלם יודעים מראש מה יהיה מצב הטבע, ובוחרים את החלופה הטובה ביותר עבורו.",
+    hint2: F("max(" + A.map(([a]) => n2(P.pay[a + "|" + s])).join(", ") + ")")
+  }));
+  f2.push({ id: "evwpi", label: "התוחלת עם מידע מושלם (EVwPI)", type: "num", answer: C.EVwPI,
+    hint1: "סכום של (הסתברות מוקדמת × התגמול הטוב ביותר במצב הזה) על כל מצבי הטבע.",
+    hint2: F(S.map(([s]) => n4(P.prior[s]) + " × " + par(C.best[s])).join(" + ")) });
+  f2.push({ id: "evpi", label: "שווי המידע המושלם (EVPI)", type: "num", answer: C.EVPI,
+    hint1: F("EVPI = EVwPI − EMV"), hint2: F(n2(C.EVwPI) + " − " + par(C.EMV)) });
+  steps.push({ title: "שלב 2 מתוך 5: שווי מידע מושלם",
+    hint: "דמיינו מידע שאף פעם לא טועה: יודעים מראש את מצב הטבע ובוחרים לפיו.", fields: f2,
+    done: () => "מידע מושלם: " + F("EVwPI = " + n2(C.EVwPI)) + ", " + F("EVPI = " + n2(C.EVPI)),
+    success: "נכון! EVPI הוא הגבול העליון: אף מידע לא יכול להיות שווה יותר ממנו." });
+
+  /* שלב 3 */
+  const f3 = [];
+  FC.forEach(([f, , fs]) => {
+    f3.push({ sep: "אחרי ש" + P.infoName + " " + fs });
+    A.forEach(([a, al]) => f3.push({
+      id: "evf-" + f + "-" + a, label: F(ev(al, fs)), type: "num", answer: C.EVf[f + "|" + a],
+      hint1: "כמו בשלב 1, אבל עם ההסתברויות המעודכנות " + F(pp("מצב", fs)) + " מטבלת בייס.",
+      hint2: F(S.map(([s]) => n4(C.post[f + "|" + s]) + " × " + par(P.pay[a + "|" + s])).join(" + "))
+    }));
+    f3.push({ id: "bestfa-" + f, label: "החלופה שנבחרת אחרי " + esc(fs), type: "alt", answer: C.bestFA[f],
+      hint1: "בוחרים את החלופה עם התוחלת המעודכנת הגבוהה ביותר.", hint2: "" });
+    f3.push({ id: "bestf-" + f, label: "התוחלת הטובה ביותר אחרי " + esc(fs), type: "num", answer: C.bestF[f],
+      hint1: "זו התוחלת של החלופה שבחרתם.",
+      hint2: F("max(" + A.map(([a]) => n2(C.EVf[f + "|" + a])).join(", ") + ")") });
+  });
+  steps.push({ title: "שלב 3 מתוך 5: ההחלטה אחרי כל תוצאה של המידע",
+    hint: "לכל תוצאה אפשרית של המידע, חשבו את התוחלת של כל חלופה עם ההסתברויות המעודכנות, ובחרו את הטובה ביותר.", fields: f3,
+    done: () => FC.map(([f, , fs]) => "אחרי " + esc(fs) + ": " + esc(altName(C.bestFA[f])) + " (" + n2(C.bestF[f]) + ")").join("; "),
+    success: "נכון! ההחלטה יכולה להשתנות לפי מה שהמידע אמר. בגלל זה יש למידע שווי." });
+
+  /* שלב 4 */
+  steps.push({ title: "שלב 4 מתוך 5: שווי המידע החלקי",
+    hint: "עכשיו משקללים את ההחלטות משלב 3 לפי ההסתברות של כל תוצאה של המידע.",
+    fields: [
+      { id: "evwsi", label: "התוחלת עם המידע (EVwSI)", type: "num", answer: C.EVwSI,
+        hint1: "סכום של (ההסתברות לתוצאה × התוחלת הטובה ביותר אחרי התוצאה) על כל התוצאות.",
+        hint2: F(FC.map(([f]) => n4(C.pf[f]) + " × " + par(C.bestF[f])).join(" + ")) },
+      { id: "evsi", label: "שווי המידע החלקי (EVSI)", type: "num", answer: C.EVSI,
+        hint1: F("EVSI = EVwSI − EMV"), hint2: F(n2(C.EVwSI) + " − " + par(C.EMV)) }
+    ],
+    done: () => "מידע חלקי: " + F("EVwSI = " + n2(C.EVwSI)) + ", " + F("EVSI = " + n2(C.EVSI)),
+    success: "נכון! שימו לב: EVSI קטן מ־EVPI, כי המידע שאפשר לקנות יכול לטעות." });
+
+  /* שלב 5 */
+  steps.push({ title: "שלב 5 מתוך 5: האם כדאי לקנות את המידע?",
+    hint: "עלות המידע היא " + P.cost + ". משווים אותה לשווי המידע החלקי.",
+    fields: [
+      { id: "net", label: "הרווח הנקי מקניית המידע (EVSI פחות העלות)", type: "num", answer: C.net,
+        hint1: F("EVSI − עלות"), hint2: F(n2(C.EVSI) + " − " + P.cost) },
+      { id: "buy", label: "האם כדאי לקנות את המידע?", type: "buy", answer: C.buy,
+        hint1: "כדאי לקנות מידע רק אם השווי שלו (EVSI) גבוה מהעלות שלו.", hint2: "" },
+      { id: "max", label: "המחיר המקסימלי שכדאי לשלם על המידע", type: "num", answer: C.EVSI,
+        hint1: "כדאי לשלם על המידע כל עוד המחיר נמוך מהשווי שלו.", hint2: "המחיר המקסימלי שווה ל־EVSI." }
+    ],
+    done: () => (C.buy === "yes" ? "כדאי לקנות" : "לא כדאי לקנות") + ": " + F("EVSI = " + n2(C.EVSI)) + (C.buy === "yes" ? " > " : " ≤ ") + F("עלות = " + P.cost),
+    success: "כל הכבוד! סיימתם את כל מסלול החישוב." });
+  return steps;
+}
+
+/* ===== מצב ===== */
+let steps, step, tries, shown;
+
+function loadProblem(i) {
+  P = PROBLEMS[i];
+  document.querySelectorAll(".prob-btn").forEach((b, j) => b.classList.toggle("active", j === i));
+  C = compute();
+  steps = buildSteps();
+  step = 0; tries = {}; shown = {};
+  $("text").textContent = P.text;
+  $("unitNote").textContent = "התגמולים: " + P.unit + ". עלות המידע: " + P.cost + ".";
+  renderData();
+  update("");
+}
+
+function renderData() {
+  const A = P.alts, S = P.states, FC = P.forecasts;
+  let h = "<tr><th></th>" + S.map(([, sl]) => '<th class="state">' + esc(sl) + "</th>").join("") + "</tr>";
+  A.forEach(([a, al]) => { h += '<tr><th class="alt">' + esc(al) + "</th>" + S.map(([s]) => "<td>" + n2(P.pay[a + "|" + s]) + "</td>").join("") + "</tr>"; });
+  h += '<tr class="prior"><th>' + F(pp("מצב")) + "</th>" + S.map(([s]) => "<td>" + n4(P.prior[s]) + "</td>").join("") + "</tr>";
+  $("tPay").innerHTML = h;
+
+  let p = "<tr><th>תוצאת המידע</th><th>" + F(pp("תוצאה")) + "</th>" + S.map(([, , sh]) => "<th>" + F(pp(sh, "תוצאה")) + "</th>").join("") + "</tr>";
+  FC.forEach(([f, , fs]) => {
+    p += '<tr><th class="fc">' + esc(fs) + "</th><td>" + n4(C.pf[f]) + "</td>" + S.map(([s]) => "<td>" + n4(C.post[f + "|" + s]) + "</td>").join("") + "</tr>";
+  });
+  $("tPost").innerHTML = p;
+}
+
+function update(msg) {
+  $("progress").innerHTML = steps.map((_, i) => '<span class="' + (i < step ? "done" : i === step ? "cur" : "") + '"></span>').join("");
+  $("doneList").innerHTML = steps.slice(0, step).map((st, i) => "<li>" + st.done() + (shown[i] ? ' <span class="shown">(התשובה הוצגה)</span>' : "") + "</li>").join("");
+  if (step < steps.length) renderStep(msg); else renderFinal(msg);
+  drawViz();
+}
+
+function fieldInput(fd) {
+  if (fd.type === "num") return '<input id="fd-' + fd.id + '" inputmode="decimal" autocomplete="off">';
+  const opts = fd.type === "alt" ? P.alts.map(([a, al]) => [a, al]) : [["yes", "כן, כדאי לקנות"], ["no", "לא, לא כדאי"]];
+  return '<select id="fd-' + fd.id + '"><option value="">בחרו…</option>' + opts.map(([v, l]) => '<option value="' + v + '">' + esc(l) + "</option>").join("") + "</select>";
+}
+
+function renderStep(msg) {
+  const st = steps[step];
+  let h = "<h2>" + st.title + "</h2>" + msg + '<p class="hint-text">' + st.hint + '</p><table class="form">';
+  st.fields.forEach(fd => {
+    if (fd.sep) { h += '<tr class="sep"><td colspan="2">' + esc(fd.sep) + "</td></tr>"; return; }
+    h += '<tr><td class="lab">' + fd.label + "</td><td>" + fieldInput(fd) + "</td></tr>";
+  });
+  h += '</table><div class="row"><button class="primary" id="btnCheck">בדיקה</button><button id="btnShow">הצגת תשובה</button></div><div id="fb"></div>';
+  $("stepBox").innerHTML = h;
+  $("btnCheck").onclick = checkStep;
+  $("btnShow").onclick = () => { shown[step] = true; step++; update('<div class="msg good">' + st.success + "</div>"); };
+  document.querySelectorAll("#stepBox input").forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") checkStep(); }));
+}
+
+function parseNum(s) {
+  s = String(s).trim().replace(/[−–]/g, "-").replace(/,/g, "").replace(/\s/g, "");
+  if (!s) return NaN;
+  if (/^\d+(\.\d+)?-$/.test(s)) s = "-" + s.slice(0, -1);
+  return Number(s);
+}
+
+function checkStep() {
+  const st = steps[step];
+  const errs = [];
+  let empty = 0;
+  st.fields.forEach(fd => {
+    if (fd.sep) return;
+    const el = $("fd-" + fd.id);
+    if (el.classList.contains("ok")) return;
+    let ok;
+    if (fd.type === "num") {
+      const v = parseNum(el.value);
+      if (isNaN(v)) { empty++; el.classList.remove("bad"); return; }
+      ok = Math.abs(v - fd.answer) <= tolFor(fd.answer);
+    } else {
+      if (!el.value) { empty++; el.classList.remove("bad"); return; }
+      ok = el.value === fd.answer;
+    }
+    if (ok) {
+      el.classList.remove("bad"); el.classList.add("ok");
+      if (fd.type === "num") el.readOnly = true; else el.disabled = true;
+    } else {
+      el.classList.add("bad");
+      const n = tries[fd.id] = (tries[fd.id] || 0) + 1;
+      const hint = n > 1 && fd.hint2 ? fd.hint1 + " " + (fd.hint2.indexOf("<") === 0 ? "כלומר: " : "") + fd.hint2 : fd.hint1;
+      errs.push("<b>" + fd.label + ":</b> " + hint);
+    }
+  });
+  const allOk = st.fields.every(fd => fd.sep || $("fd-" + fd.id).classList.contains("ok"));
+  if (allOk) { step++; update('<div class="msg good">' + st.success + "</div>"); return; }
+  let h = "";
+  if (errs.length) h += '<div class="msg bad">עוד לא. <ul>' + errs.map(e => "<li>" + e + "</li>").join("") + "</ul>" +
+    '<span style="color:#6b7280;font-size:.9rem">בניסיון השני על אותו שדה תקבלו רמז עם המספרים.</span></div>';
+  if (empty) h += '<div class="msg bad">יש עוד ' + empty + " שדות ריקים.</div>";
+  $("fb").innerHTML = h;
+}
+
+/* ===== סיום ===== */
+function renderFinal(msg) {
+  window.__stageDone(3, Object.keys(shown).length === 0);
+  const FC = P.forecasts;
+  const eff = C.EVPI > 0 ? Math.round(C.EVSI / C.EVPI * 100) : 0;
+  let h = "<h2>סיכום</h2>" + msg;
+  h += '<p class="note"><b>האסטרטגיה הטובה ביותר:</b> ';
+  if (C.buy === "yes") {
+    h += "לקנות את המידע (" + esc(P.infoName) + "). " + FC.map(([f, , fs]) => "אם " + esc(P.infoName) + " " + esc(fs) + " – " + esc(altName(C.bestFA[f]))).join("; ") + ".";
+  } else {
+    h += "לא לקנות את המידע, ולבחור " + esc(altName(C.bestA)) + ".";
+  }
+  h += "</p>";
+  h += '<ul class="note" style="padding-right:20px">' +
+    "<li>EVSI (" + n2(C.EVSI) + ") קטן מ־EVPI (" + n2(C.EVPI) + "): המידע שאפשר לקנות שווה " + eff + "% מהשווי של מידע מושלם.</li>" +
+    "<li>אף מידע לא שווה יותר מ־" + n2(C.EVPI) + " (EVPI). לכן מידע שעולה יותר מזה בוודאות לא כדאי, בלי לחשב שום דבר נוסף.</li>" +
+    "<li>את " + esc(P.infoName) + " כדאי לקנות כל עוד המחיר שלו נמוך מ־" + n2(C.EVSI) + ".</li></ul>";
+  if (Object.keys(shown).length) h += '<p class="note" style="color:#6b7280">בחלק מהשלבים השתמשתם ב"הצגת תשובה". כדאי לנסות שוב לבד: לחצו על "התחלה מחדש".</p>';
+  const idx = PROBLEMS.indexOf(P);
+  h += '<div class="row"><button id="btnAgain">התחלה מחדש</button>' +
+    (idx < PROBLEMS.length - 1 ? '<button class="primary" id="btnNext">לבעיה הבאה ←</button>' : '<span class="note"><b>סיימתם את כל הבעיות!</b></span>') + "</div>";
+  $("stepBox").innerHTML = h;
+  $("btnAgain").onclick = () => loadProblem(idx);
+  if ($("btnNext")) $("btnNext").onclick = () => window.__goNext(3, idx);
+}
+
+/* ===== תרשים השוואה ===== */
+function drawViz() {
+  const card = $("vizCard");
+  const rows = [];
+  if (step >= 1) rows.push(["בלי מידע (EMV)", C.EMV, null]);
+  if (step >= 4) rows.push(["עם המידע (EVwSI)", C.EVwSI, "si"]);
+  if (step >= 2) rows.push(["עם מידע מושלם (EVwPI)", C.EVwPI, "pi"]);
+  if (!rows.length) { card.style.display = "none"; return; }
+  card.style.display = "";
+  const LX = 190, W = 400, BH = 30, GAP = 26;
+  const lo = Math.min(0, ...rows.map(r => r[1])), hi = Math.max(...rows.map(r => r[1]));
+  const sx = v => LX + (v - lo) / (hi - lo || 1) * W;
+  const H = rows.length * (BH + GAP) + 30;
+  let s = '<svg viewBox="0 0 680 ' + H + '" role="img" aria-label="השוואת תוחלות">';
+  rows.forEach(([label, v, kind], i) => {
+    const y = 14 + i * (BH + GAP);
+    s += '<text class="b-lab" x="' + (LX - 10) + '" y="' + (y + 20) + '">' + esc(iso(label)) + "</text>";
+    const x0 = sx(Math.min(0, v)), xE = sx(C.EMV), xV = sx(v);
+    if (!kind) {
+      s += '<rect class="b-base" x="' + Math.min(sx(0), xV) + '" y="' + y + '" width="' + Math.abs(xV - sx(0)) + '" height="' + BH + '"/>';
+    } else {
+      s += '<rect class="b-base" x="' + Math.min(sx(0), xE) + '" y="' + y + '" width="' + Math.abs(xE - sx(0)) + '" height="' + BH + '"/>';
+      s += '<rect class="b-' + kind + '" x="' + xE + '" y="' + y + '" width="' + Math.max(0, xV - xE) + '" height="' + BH + '"/>';
+      const ext = kind === "si" ? "EVSI = " + n2(C.EVSI) : "EVPI = " + n2(C.EVPI);
+      /* EVSI נכתב מעל הפס, כדי שקו העלות לא יסתיר אותו */
+      if (kind === "si") s += '<text class="b-ext" x="' + (xE + (xV - xE) / 2) + '" y="' + (y - 5) + '">' + esc(iso(ext)) + "</text>";
+      else if (xV - xE > 70) s += '<text class="b-ext" x="' + (xE + (xV - xE) / 2) + '" y="' + (y + 20) + '">' + esc(iso(ext)) + "</text>";
+      if (kind === "si" && step >= 5) {
+        const xc = sx(C.EMV + P.cost);
+        s += '<line class="cost-line" x1="' + xc + '" y1="' + (y - 4) + '" x2="' + xc + '" y2="' + (y + BH + 4) + '"/>';
+        s += '<text class="cost-lab" x="' + xc + '" y="' + (y + BH + 17) + '">' + esc(iso("עלות " + P.cost)) + "</text>";
+      }
+    }
+    s += '<text class="b-val" x="' + (xV + 6) + '" y="' + (y + 20) + '">' + esc(iso(n2(v))) + "</text>";
+  });
+  const xe = sx(C.EMV);
+  s += '<line class="emv-line" x1="' + xe + '" y1="6" x2="' + xe + '" y2="' + (H - 8) + '"/>';
+  $("viz").innerHTML = s + "</svg>";
+  $("vizNote").innerHTML = "הקו המקווקו הוא ה־EMV, התוחלת בלי מידע. החלק הצבעוני בכל פס הוא השיפור שהמידע נותן: " +
+    (step >= 4 ? "בסגול EVSI, " : "") + "בירוק EVPI." + (step >= 5 ? " הקו האדום מסמן את עלות המידע: אם הסגול עובר אותו, כדאי לקנות." : "");
+}
+
+return { loadProblem };
+})(scopedDoc("t3"));
+
+/* ===== הפעלה ===== */
+PROBLEM_TITLES.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.className = "prob-btn"; b.textContent = (i + 1) + ". " + t;
+  b.onclick = () => selectProblem(i);
+  document.getElementById("nav-problems").appendChild(b);
+});
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => showStage(+t.dataset.stage));
+(() => {
+  const saved = SCORM.init();
+  if (!saved) return;
+  try { JSON.parse(saved).forEach(k => { doneMap[k] = true; }); } catch (e) {}
+})();
+window.addEventListener("pagehide", SCORM.finish);
+window.addEventListener("beforeunload", SCORM.finish);
+selectProblem(0);
+showStage(1);
+</script>
+</body>
+</html>
